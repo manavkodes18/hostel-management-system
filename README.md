@@ -50,13 +50,9 @@ See [`docs/class_diagram.md`](docs/class_diagram.md) (Mermaid) and
 | `streamlit_app.py` | Streamlit web app (dashboard, students, rooms, actions). |
 | `hostel_data.json` | Demo data: 10 students, 7 rooms. |
 | `requirements.txt` | `streamlit==1.69.0` (only needed for the web app). |
-| `tests/test_streamlit_app.py` | 27 automated tests: logic, helpers, and Streamlit UI flows. |
 | `docs/` | One-page class diagram (Markdown/Mermaid and SVG). |
 | `screenshots/` | Screenshots of the web app for the report. |
-| `REPORT.md` | Short submission report. |
-| `DESIGN_NOTES.md` | Web app palette, type scale, and spacing scale. |
 | `.streamlit/config.toml` | Light theme for Streamlit's built-in widgets. |
-| `TEST_REPORT.md`, `VIVA_NOTES.md` | Detailed test results and viva preparation notes. |
 
 ## Run the console app
 
@@ -86,20 +82,7 @@ pip install -r requirements.txt
 streamlit run streamlit_app.py
 ```
 
-Then open <http://localhost:8501>. The sidebar starts collapsed, which keeps
-the dashboard visible first on phones; use the arrow in the top-left to open
-navigation.
-
-## Run the tests
-
-```bash
-pip install pytest
-python3 -m pytest tests/test_streamlit_app.py -q
-```
-
-All 27 tests pass. They exercise the logic layer, validation helpers, and the
-real Streamlit UI through Streamlit's `AppTest`, always against a temporary
-copy of the data file. See [`TEST_REPORT.md`](TEST_REPORT.md).
+Or use the deployed app: https://hostel-os.streamlit.app/
 
 ## Deployment
 
