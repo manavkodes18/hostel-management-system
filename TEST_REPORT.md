@@ -117,3 +117,12 @@ markup: the KPI row class (`hms-kpis`) and its card count (4 KPI cards).
 Re-run after the restyle and message re-alignment: **27 / 27 passed**.
 New desktop (1440 px) and mobile (390 px) screenshots replace the previous
 dark-theme captures in `screenshots/`.
+
+
+## Typography revamp run
+
+Professional webfonts (Inter for UI, Manrope for headings/KPI numbers,
+JetBrains Mono for IDs and money) and a richer component styling pass
+(button system, inputs, pills, sidebar, charts) were applied to
+`streamlit_app.py`. Presentation only; message wording re-aligned to the
+canonical console/Tkinter wording. Re-run: **27 / 27 passed**.
