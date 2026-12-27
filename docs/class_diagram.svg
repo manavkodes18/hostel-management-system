@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 850" width="1200" height="850" role="img" aria-labelledby="title desc">
+<title id="title">Hostel Management System — Class Diagram</title>
+<desc id="desc">Class diagram showing Person, Student, Room and Hostel. Student inherits from Person. Hostel contains Students and Rooms.</desc>
+<rect x="0" y="0" width="1200" height="850" fill="#ffffff"/>
+<text x="600" y="42" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="28" font-weight="700" fill="#1d1d1f">Hostel Management System — Class Diagram</text>
+<text x="600" y="68" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" fill="#6e6e73">Manav Kumar · 26UCES0302</text>
+<rect x="560" y="78" width="80" height="3" rx="1.5" fill="#0071e3"/>
+<line x1="290" y1="369" x2="290" y2="306" stroke="#86868b" stroke-width="1.6"/>
+<polygon points="290,290 279,306 301,306" fill="#ffffff" stroke="#86868b" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="304" y="334" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" font-style="italic" fill="#6e6e73">inherits</text>
+<line x1="910" y1="440" x2="910" y2="461" stroke="#86868b" stroke-width="1.6"/>
+<polygon points="910,461 901,470 910,479 919,470" fill="#1d1d1f" stroke="#1d1d1f" stroke-width="1.2" stroke-linejoin="round"/>
+<text x="896" y="454" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" fill="#6e6e73">0..*</text>
+<text x="896" y="474" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" fill="#6e6e73">1</text>
+<text x="924" y="460" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" font-style="italic" fill="#6e6e73">contains</text>
+<line x1="510" y1="635" x2="672" y2="635" stroke="#86868b" stroke-width="1.6"/>
+<polygon points="672,635 681,626 690,635 681,644" fill="#1d1d1f" stroke="#1d1d1f" stroke-width="1.2" stroke-linejoin="round"/>
+<text x="522" y="622" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" fill="#6e6e73">0..*</text>
+<text x="600" y="622" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" font-style="italic" fill="#6e6e73">contains</text>
+<text x="656" y="622" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" fill="#6e6e73">1</text>
+<rect x="70" y="100" width="440" height="190" rx="16" fill="#ffffff" stroke="#d2d2d7" stroke-width="1.4"/>
+<path d="M 70 144 L 70 116 Q 70 100 86 100 L 494 100 Q 510 100 510 116 L 510 144 Z" fill="#f5f5f7"/>
+<line x1="70" y1="144" x2="510" y2="144" stroke="#d2d2d7" stroke-width="1.2"/>
+<rect x="276.0" y="108" width="28" height="3" rx="1.5" fill="#0071e3"/>
+<text x="290.0" y="135" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="19" font-weight="700" fill="#1d1d1f">Person</text>
+<text x="94" y="166" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11" font-weight="700" letter-spacing="1.6" fill="#6e6e73">ATTRIBUTES</text>
+<text x="94" y="190" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14.5" fill="#1d1d1f"><tspan fill="#0071e3" font-weight="700">+ </tspan>name : str</text>
+<text x="94" y="214" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14.5" fill="#1d1d1f"><tspan fill="#0071e3" font-weight="700">+ </tspan>phone : str</text>
+<line x1="94" y1="228" x2="486" y2="228" stroke="#e8e8ed" stroke-width="1.2"/>
+<text x="94" y="248" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11" font-weight="700" letter-spacing="1.6" fill="#6e6e73">METHODS</text>
+<text x="94" y="270" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14.5" fill="#1d1d1f"><tspan fill="#0071e3" font-weight="700">+ </tspan>__str__() : str</text>
+<rect x="70" y="369" width="440" height="428" rx="16" fill="#ffffff" stroke="#d2d2d7" stroke-width="1.4"/>
+<path d="M 70 413 L 70 385 Q 70 369 86 369 L 494 369 Q 510 369 510 385 L 510 413 Z" fill="#f5f5f7"/>
+<line x1="70" y1="413" x2="510" y2="413" stroke="#d2d2d7" stroke-width="1.2"/>
+<rect x="276.0" y="377" width="28" height="3" rx="1.5" fill="#0071e3"/>
+<text x="290.0" y="404" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="19" font-weight="700" fill="#1d1d1f">Student</text>
+<text x="94" y="435" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11" font-weight="700" letter-spacing="1.6" fill="#6e6e73">ATTRIBUTES</text>
+<text x="94" y="459" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14.5" fill="#1d1d1f"><tspan fill="#0071e3" font-weight="700">+ </tspan>student_id : str</text>
+<text x="94" y="483" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14.5" fill="#1d1d1f"><tspan fill="#0071e3" font-weight="700">+ </tspan>course : str</text>
+<text x="94" y="507" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14.5" fill="#1d1d1f"><tspan fill="#0071e3" font-weight="700">+ </tspan>room_number : str / None</text>
+<text x="94" y="531" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14.5" fill="#1d1d1f"><tspan fill="#0071e3" font-weight="700">+ </tspan>total_fee : float</text>
+<text x="94" y="555" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14.5" fill="#1d1d1f"><tspan fill="#0071e3" font-weight="700">+ </tspan>fee_paid : float</text>
+<text x="94" y="579" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14.5" fill="#1d1d1f"><tspan fill="#0071e3" font-weight="700">+ </tspan>complaints : list</text>
+<text x="94" y="603" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14.5" fill="#6e6e73" font-style="italic"><tspan fill="#0071e3" font-weight="700">+ </tspan>name : str  (inherited)</text>
+<text x="94" y="627" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14.5" fill="#6e6e73" font-style="italic"><tspan fill="#0071e3" font-weight="700">+ </tspan>phone : str  (inherited)</text>
+<line x1="94" y1="641" x2="486" y2="641" stroke="#e8e8ed" stroke-width="1.2"/>
+<text x="94" y="661" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11" font-weight="700" letter-spacing="1.6" fill="#6e6e73">METHODS</text>
+<text x="94" y="683" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14.5" fill="#1d1d1f"><tspan fill="#0071e3" font-weight="700">+ </tspan>fee_balance() : float</text>
+<text x="94" y="707" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14.5" fill="#1d1d1f"><tspan fill="#0071e3" font-weight="700">+ </tspan>add_complaint(complaint)</text>
+<text x="94" y="731" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14.5" fill="#1d1d1f"><tspan fill="#0071e3" font-weight="700">+ </tspan>__str__() : str</text>
+<text x="94" y="755" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14.5" fill="#1d1d1f"><tspan fill="#0071e3" font-weight="700">+ </tspan>to_dict() : dict</text>
+<text x="94" y="779" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14.5" fill="#1d1d1f"><tspan fill="#0071e3" font-weight="700">+ </tspan>from_dict(data) : Student  «class method»</text>
+<rect x="690" y="100" width="440" height="340" rx="16" fill="#ffffff" stroke="#d2d2d7" stroke-width="1.4"/>
+<path d="M 690 144 L 690 116 Q 690 100 706 100 L 1114 100 Q 1130 100 1130 116 L 1130 144 Z" fill="#f5f5f7"/>
+<line x1="690" y1="144" x2="1130" y2="144" stroke="#d2d2d7" stroke-width="1.2"/>
+<rect x="896.0" y="108" width="28" height="3" rx="1.5" fill="#0071e3"/>
+<text x="910.0" y="135" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="19" font-weight="700" fill="#1d1d1f">Room</text>
+<text x="714" y="166" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11" font-weight="700" letter-spacing="1.6" fill="#6e6e73">ATTRIBUTES</text>
+<text x="714" y="190" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14.5" fill="#1d1d1f"><tspan fill="#0071e3" font-weight="700">+ </tspan>room_number : str</text>
+<text x="714" y="212" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14.5" fill="#1d1d1f"><tspan fill="#0071e3" font-weight="700">+ </tspan>capacity : int</text>
+<text x="714" y="234" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14.5" fill="#1d1d1f"><tspan fill="#0071e3" font-weight="700">+ </tspan>student_ids : list</text>
+<line x1="714" y1="248" x2="1106" y2="248" stroke="#e8e8ed" stroke-width="1.2"/>
+<text x="714" y="268" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11" font-weight="700" letter-spacing="1.6" fill="#6e6e73">METHODS</text>
+<text x="714" y="290" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14.5" fill="#1d1d1f"><tspan fill="#0071e3" font-weight="700">+ </tspan>has_space() : bool</text>
+<text x="714" y="312" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14.5" fill="#1d1d1f"><tspan fill="#0071e3" font-weight="700">+ </tspan>add_student(student_id) : bool</text>
+<text x="714" y="334" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14.5" fill="#1d1d1f"><tspan fill="#0071e3" font-weight="700">+ </tspan>remove_student(student_id) : bool</text>
+<text x="714" y="356" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14.5" fill="#1d1d1f"><tspan fill="#0071e3" font-weight="700">+ </tspan>available_beds() : int</text>
+<text x="714" y="378" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14.5" fill="#1d1d1f"><tspan fill="#0071e3" font-weight="700">+ </tspan>__str__() : str</text>
+<text x="714" y="400" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14.5" fill="#1d1d1f"><tspan fill="#0071e3" font-weight="700">+ </tspan>to_dict() : dict</text>
+<text x="714" y="422" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14.5" fill="#1d1d1f"><tspan fill="#0071e3" font-weight="700">+ </tspan>from_dict(data) : Room  «class method»</text>
+<rect x="690" y="479" width="440" height="318" rx="16" fill="#ffffff" stroke="#d2d2d7" stroke-width="1.4"/>
+<path d="M 690 523 L 690 495 Q 690 479 706 479 L 1114 479 Q 1130 479 1130 495 L 1130 523 Z" fill="#f5f5f7"/>
+<line x1="690" y1="523" x2="1130" y2="523" stroke="#d2d2d7" stroke-width="1.2"/>
+<rect x="896.0" y="487" width="28" height="3" rx="1.5" fill="#0071e3"/>
+<text x="910.0" y="514" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="19" font-weight="700" fill="#1d1d1f">Hostel</text>
+<text x="714" y="545" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11" font-weight="700" letter-spacing="1.6" fill="#6e6e73">ATTRIBUTES</text>
+<text x="714" y="569" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14.5" fill="#1d1d1f"><tspan fill="#0071e3" font-weight="700">+ </tspan>students : dict</text>
+<text x="714" y="591" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14.5" fill="#1d1d1f"><tspan fill="#0071e3" font-weight="700">+ </tspan>rooms : dict</text>
+<line x1="714" y1="605" x2="1106" y2="605" stroke="#e8e8ed" stroke-width="1.2"/>
+<text x="714" y="625" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11" font-weight="700" letter-spacing="1.6" fill="#6e6e73">METHODS</text>
+<text x="714" y="647" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14.5" fill="#1d1d1f"><tspan fill="#0071e3" font-weight="700">+ </tspan>add_room(room_number, capacity) : bool</text>
+<text x="714" y="669" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14.5" fill="#1d1d1f"><tspan fill="#0071e3" font-weight="700">+ </tspan>add_student(student) : bool</text>
+<text x="714" y="691" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14.5" fill="#1d1d1f"><tspan fill="#0071e3" font-weight="700">+ </tspan>allot_room(student_id, room_number) : bool</text>
+<text x="714" y="713" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14.5" fill="#1d1d1f"><tspan fill="#0071e3" font-weight="700">+ </tspan>record_fee(student_id, amount) : bool</text>
+<text x="714" y="735" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14.5" fill="#1d1d1f"><tspan fill="#0071e3" font-weight="700">+ </tspan>add_complaint(student_id, complaint) : bool</text>
+<text x="714" y="757" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14.5" fill="#1d1d1f"><tspan fill="#0071e3" font-weight="700">+ </tspan>save_to_file(filename) : bool</text>
+<text x="714" y="779" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14.5" fill="#1d1d1f"><tspan fill="#0071e3" font-weight="700">+ </tspan>load_from_file(filename) : bool</text>
+<text x="600" y="826" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12.5" fill="#6e6e73">Student.room_number and Room.student_ids link students to rooms · Hostel.allot_room() keeps both sides consistent</text>
+</svg>
