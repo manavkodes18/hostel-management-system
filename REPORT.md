@@ -4,7 +4,7 @@
 **Student ID:** 26UCES0302
 **Project:** Hostel Management System (OOP Project, due 10 January 2027)
 **GitHub repository:** https://github.com/manavkodes18/hostel-management-system
-**Live web app:** {{LIVE_APP_URL}}
+**Live web app:** https://hostel-os.streamlit.app/
 
 ## 1. Objective
 

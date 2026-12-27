@@ -39,8 +39,8 @@ Why this matters for the viva: changing a rule (for example, the maximum fee) me
 
 ## 5. Design decisions (talking points)
 
-- **Dark graphite and one blue accent**: a restrained palette, so the data stands out.
-- **Frosted cards with 18–28 px radii**: the Apple-like look the brief asked for. Corners are rounder on large panels and tighter on controls.
+- **Light product dashboard**: off-white background, white cards, hairline borders, one indigo primary, and semantic status colours (green paid/available, amber partial, red due/full) so colour carries meaning. See `DESIGN_NOTES.md`.
+- **Strict 8pt spacing scale** (4/8/12/16/24/32/48) and 12–16px card radii: consistent spacing and alignment are what make it look like a shipped product rather than a generated page.
 - **SF font stack**: `-apple-system` first, so macOS uses SF Pro. Other systems fall back to Helvetica or Arial.
 - **Motion with a rule**: animations run once, do not restart on every rerun, do not move the layout, and turn off under reduced motion.
 - **No pastel or default look**: custom CSS, no Streamlit theme colours. The red default radio dot and the Deploy button were removed (bug 5).

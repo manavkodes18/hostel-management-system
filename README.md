@@ -8,7 +8,7 @@ Streamlit web app. All three read and write the same `hostel_data.json`, so
 data entered in one app appears in the others.
 
 - **GitHub repository:** https://github.com/manavkodes18/hostel-management-system
-- **Live web app:** {{LIVE_APP_URL}}
+- **Live web app:** https://hostel-os.streamlit.app/
 
 ## Features
 
@@ -54,6 +54,8 @@ See [`docs/class_diagram.md`](docs/class_diagram.md) (Mermaid) and
 | `docs/` | One-page class diagram (Markdown/Mermaid and SVG). |
 | `screenshots/` | Screenshots of the web app for the report. |
 | `REPORT.md` | Short submission report. |
+| `DESIGN_NOTES.md` | Web app palette, type scale, and spacing scale. |
+| `.streamlit/config.toml` | Light theme for Streamlit's built-in widgets. |
 | `TEST_REPORT.md`, `VIVA_NOTES.md` | Detailed test results and viva preparation notes. |
 
 ## Run the console app

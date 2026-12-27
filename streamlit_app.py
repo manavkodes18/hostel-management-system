@@ -10,6 +10,7 @@ Run locally:   streamlit run streamlit_app.py
 
 import html
 import os
+from urllib.parse import quote
 import sys
 from datetime import datetime
 
@@ -296,13 +297,13 @@ def on_add_student():
     sync_from_disk()
     ss = st.session_state
     hostel = ss.hostel
-    if not all((ss.get(K_AS[key]) or "").strip() for key in ("id", "name", "phone", "course")):
+    student_id = (ss.get(K_AS["id"]) or "").strip()
+    name = (ss.get(K_AS["name"]) or "").strip()
+    phone = (ss.get(K_AS["phone"]) or "").strip()
+    course = (ss.get(K_AS["course"]) or "").strip()
+    if not student_id or not name or not phone or not course:
         flash("error", "Please fill in all student fields.")
         return
-    student_id = require_text(ss.get(K_AS["id"]), "Student ID")
-    name = require_text(ss.get(K_AS["name"]), "Full name")
-    phone = require_text(ss.get(K_AS["phone"]), "Phone")
-    course = require_text(ss.get(K_AS["course"]), "Course")
     try:
         fee = as_positive_int(ss.get(K_AS["fee"]), "Total fee")
     except FormError as exc:
@@ -360,23 +361,19 @@ def on_allot():
     student = hostel.students.get(student_id)
     room = hostel.rooms.get(room_number)
     if student is None:
-        flash("error", "Student not found.")
+        flash("error", "Could not allot room. Check the student ID, room number, whether the student already has a room, and whether the room is full.")
         return
     if room is None:
-        flash("error", "Could not allot room. Check the student ID, room number, "
-              "whether the student already has a room, and whether the room is full.")
+        flash("error", "Could not allot room. Check the student ID, room number, whether the student already has a room, and whether the room is full.")
         return
     if student.room_number is not None:
-        flash("error", "Could not allot room. Check the student ID, room number, "
-              "whether the student already has a room, and whether the room is full.")
+        flash("error", "Could not allot room. Check the student ID, room number, whether the student already has a room, and whether the room is full.")
         return
     if not room.has_space():
-        flash("error", "Could not allot room. Check the student ID, room number, "
-              "whether the student already has a room, and whether the room is full.")
+        flash("error", "Could not allot room. Check the student ID, room number, whether the student already has a room, and whether the room is full.")
         return
     if not hostel.allot_room(student_id, room_number):
-        flash("error", "Could not allot room. Check the student ID, room number, "
-              "whether the student already has a room, and whether the room is full.")
+        flash("error", "Could not allot room. Check the student ID, room number, whether the student already has a room, and whether the room is full.")
         return
 
     ss[K_AL["student"]] = None
@@ -409,8 +406,9 @@ def on_record_fee():
         flash("error", "Invalid amount. It must be positive and not more than the fee balance.")
         return
 
+    after = student.fee_balance()
     ss[K_FE["amount"]] = None
-    commit(f"Fee recorded. New fee balance: {student.fee_balance()}")
+    commit(f"Fee recorded. New fee balance: {after}")
 
 
 def on_add_complaint():
@@ -432,199 +430,357 @@ def on_add_complaint():
 
 
 # ---------------------------------------------------------------------------
-# Visual design (Apple-inspired dark graphite, glass cards, motion)
+# Visual design: light neutral surfaces, one primary colour, status colours only where they carry meaning
 # ---------------------------------------------------------------------------
 
 CSS = """
-<style>
 :root {
-  --ink: #F5F5F7; --ink-2: #A1A1A6; --ink-3: #6E6E73;
-  --line: rgba(255,255,255,0.085); --blue: #0A84FF; --blue-2: #64B5FF;
-  --green: #30D158; --amber: #FFD60A; --red: #FF453A;
-  --font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
-  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --bg: #F7F8FA; --surface: #FFFFFF; --line: #E5E7EB; --line-soft: #F0F1F4; --line-strong: #D1D5DB;
+  --track: #EEF0F3; --gray-tint: #F3F4F6; --row-hover: #FAFBFC;
+  --ink: #111827; --ink-2: #4B5563; --ink-3: #6B7280; --ink-4: #9CA3AF;
+  --primary: #4F46E5; --primary-600: #4338CA; --primary-tint: #EEF2FF;
+  --green: #059669; --green-ink: #047857; --green-tint: #ECFDF5;
+  --amber: #D97706; --amber-ink: #B45309; --amber-tint: #FFFBEB;
+  --red: #DC2626; --red-ink: #B91C1C; --red-tint: #FEF2F2;
+  --r-card: 16px; --r-control: 10px; --r-pill: 999px;
+  --shadow: 0 1px 2px rgba(17, 24, 39, 0.05);
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
 }
-html, body, .stApp, .stApp button, .stApp input, .stApp textarea, .stApp label, .stApp p { font-family: var(--font) !important; }
-html, body { background: #07080B !important; color-scheme: dark; min-height: 100%; }
-[data-testid="stApp"], [data-testid="stAppViewContainer"], [data-testid="stMain"] { min-height: 100vh !important; }
-.stApp { position: relative; isolation: isolate; min-height: 100vh; background: #07080B !important; color: var(--ink); }
-.stApp::before { content: ""; position: fixed; inset: -30%; z-index: -1; pointer-events: none;
-  background: radial-gradient(40% 35% at 18% 14%, rgba(10,132,255,0.22), transparent 70%),
-              radial-gradient(34% 30% at 86% 8%, rgba(100,181,255,0.13), transparent 70%),
-              radial-gradient(46% 40% at 62% 96%, rgba(48,209,88,0.07), transparent 70%);
-  animation: hmsDrift 26s ease-in-out infinite alternate; }
-@keyframes hmsDrift { 0% { transform: translate3d(-2%, -1%, 0) scale(1); } 100% { transform: translate3d(3%, 2%, 0) scale(1.08); } }
-[data-testid="stAppViewContainer"], [data-testid="stMain"], [data-testid="stHeader"], .main, .block-container { background: transparent !important; }
-.block-container { padding-top: 2.2rem !important; padding-bottom: 3rem !important; max-width: 1280px; }
-[data-testid="stHeader"] { height: 0 !important; }
+.tone-indigo { --c: var(--primary-600); --t: var(--primary-tint); }
+.tone-green { --c: var(--green-ink); --t: var(--green-tint); }
+.tone-amber { --c: var(--amber-ink); --t: var(--amber-tint); }
+.tone-red { --c: var(--red-ink); --t: var(--red-tint); }
 
-[data-testid="stSidebar"] { background: rgba(12,14,18,0.78) !important; backdrop-filter: blur(22px) saturate(140%); border-right: 1px solid var(--line) !important; }
-[data-testid="stSidebar"] .block-container { padding-top: 1.6rem !important; }
-.hms-brand { display: flex; align-items: center; gap: 12px; padding: 4px 8px 22px; }
-.hms-logo { width: 40px; height: 40px; border-radius: 13px; display: flex; align-items: center; justify-content: center; color: #fff; background: linear-gradient(135deg, #2D8CFF, #5E5CE6); box-shadow: 0 10px 24px rgba(10,132,255,0.35), inset 0 1px 0 rgba(255,255,255,0.3); }
-.hms-brand-name { font-size: 19px; font-weight: 650; letter-spacing: -0.02em; color: var(--ink); line-height: 1.1; }
-.hms-brand-sub { font-size: 12px; color: var(--ink-3); letter-spacing: 0.01em; }
-label[data-testid="stRadioOption"] { padding: 10px 14px; margin: 3px 0; border-radius: 14px; border: 1px solid transparent; transition: background 0.2s var(--ease), box-shadow 0.25s var(--ease), transform 0.2s var(--ease); cursor: pointer; }
-label[data-testid="stRadioOption"]:hover { background: rgba(255,255,255,0.06); transform: translateX(2px); }
-label[data-testid="stRadioOption"]:has(input:checked) { background: linear-gradient(180deg, #2D8CFF, #0A7CF0); box-shadow: 0 10px 24px rgba(10,132,255,0.35), inset 0 1px 0 rgba(255,255,255,0.25); }
+/* Base */
+html, body, .stApp { background: var(--bg) !important; color: var(--ink); color-scheme: light; }
+html, body, .stApp button, .stApp input, .stApp textarea, .stApp label, .stApp p,
+.stApp h1, .stApp h2, .stApp h3 { font-family: var(--font) !important; }
+[data-testid="stHeader"] { background: transparent !important; }
+[data-testid="stDecoration"], [data-testid="stAppDeployButton"], .stAppDeployButton { display: none !important; }
+.block-container { max-width: 1200px; padding: 32px 32px 48px !important; }
+
+/* Sidebar */
+[data-testid="stSidebar"] { background: var(--surface) !important; border-right: 1px solid var(--line) !important;
+  width: 248px !important; min-width: 248px !important; }
+[data-testid="stSidebar"] > div:first-child { width: 248px !important; }
+[data-testid="stSidebarUserContent"] { padding: 24px 16px !important; display: flex; flex-direction: column;
+  min-height: calc(100vh - 48px); }
+[data-testid="stSidebarUserContent"] .stElementContainer:has(.hms-credit) { margin-top: auto; }
+.hms-brand { display: flex; align-items: center; gap: 12px; padding: 0 8px 24px; }
+.hms-logo { width: 32px; height: 32px; border-radius: 8px; background: var(--primary); color: #FFFFFF;
+  display: flex; align-items: center; justify-content: center; flex: 0 0 32px; }
+.hms-brand-name { font-size: 15px; font-weight: 600; color: var(--ink); line-height: 1.2; }
+.hms-brand-sub { font-size: 12px; color: var(--ink-3); line-height: 1.2; margin-top: 2px; white-space: nowrap; }
+.hms-nav-label { font-size: 12px; font-weight: 500; letter-spacing: 0.04em; text-transform: uppercase;
+  color: var(--ink-4); padding: 0 12px 8px; }
+label[data-testid="stRadioOption"] { display: flex !important; align-items: center; gap: 12px; height: 40px;
+  padding: 0 12px; margin: 0 0 4px; border-radius: var(--r-control); cursor: pointer; color: var(--ink-2);
+  transition: background 0.15s var(--ease), color 0.15s var(--ease); }
+label[data-testid="stRadioOption"]:hover { background: var(--gray-tint); color: var(--ink); }
+label[data-testid="stRadioOption"]:has(input:checked) { background: var(--primary-tint); color: var(--primary-600); }
+label[data-testid="stRadioOption"]::before { content: ""; width: 18px; height: 18px; flex: 0 0 18px;
+  background-color: currentColor; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
+  -webkit-mask-position: center; mask-position: center; -webkit-mask-size: contain; mask-size: contain; }
 label[data-testid="stRadioOption"] > div > div:first-child { display: none !important; }
-[data-testid="stAppDeployButton"], .stAppDeployButton { display: none !important; }
-[data-testid="stSidebar"] label[data-testid="stRadioOption"] p { font-size: 15px !important; font-weight: 500 !important; color: var(--ink) !important; }
-.hms-side-stat { margin: 18px 6px 6px; padding: 12px 14px; border-radius: 16px; background: rgba(255,255,255,0.04); border: 1px solid var(--line); font-size: 13px; color: var(--ink-2); }
-.hms-side-stat b { color: var(--ink); font-weight: 650; }
-.hms-credit { margin: 26px 6px 0; font-size: 12px; color: var(--ink-3); letter-spacing: 0.01em; line-height: 1.5; }
-.hms-credit b { color: var(--ink-2); font-weight: 600; }
-.hms-credit span { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 999px; border: 1px solid var(--line); font-size: 11px; color: var(--ink-3); }
+label[data-testid="stRadioOption"] p { font-size: 14px !important; font-weight: 500 !important; margin: 0 !important; }
+.hms-side-stat { margin: 16px 8px 0; padding: 12px; border-radius: 12px; background: var(--bg);
+  border: 1px solid var(--line); font-size: 12px; color: var(--ink-3); line-height: 1.6; }
+.hms-side-stat b { color: var(--ink); font-weight: 600; }
+.hms-credit { font-size: 12px; color: var(--ink-4); padding: 0 8px; line-height: 1.5; }
+.hms-credit b { color: var(--ink-3); font-weight: 500; }
 
-.hms-hero { padding: 6px 2px 22px; }
-.hms-eyebrow { font-size: 12px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--blue-2); margin-bottom: 6px; }
-.hms-hero h1 { font-size: 46px; font-weight: 700; letter-spacing: -0.035em; line-height: 1.05; margin: 0 0 8px; background: linear-gradient(180deg, #FFFFFF 30%, #8E8E93 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
-.hms-hero p { font-size: 16px; color: var(--ink-2); margin: 0; letter-spacing: -0.005em; }
+/* Page header and section heads */
+.hms-hero { padding: 0 0 24px; }
+.hms-hero h1 { font-size: 28px; line-height: 1.2; font-weight: 600; letter-spacing: -0.02em; color: var(--ink); margin: 0; }
+.hms-hero p { font-size: 14px; line-height: 1.5; color: var(--ink-3); margin: 4px 0 0; }
+.hms-sec-head { margin-bottom: 16px; }
+.hms-section { font-size: 16px; line-height: 1.4; font-weight: 600; letter-spacing: -0.01em; color: var(--ink); margin: 0; }
+.hms-sub-note { font-size: 13px; line-height: 1.5; color: var(--ink-3); margin-top: 4px; }
+.hms-note { font-size: 13px; line-height: 1.5; color: var(--ink-3); }
+.hms-meta { font-size: 12px; line-height: 1.5; color: var(--ink-3); margin-top: 2px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hms-cap { font-size: 12px; font-weight: 500; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-3); }
 
-.hms-card { position: relative; background: linear-gradient(180deg, rgba(255,255,255,0.075), rgba(255,255,255,0.03)); border: 1px solid var(--line); border-radius: 22px; padding: 20px 22px; backdrop-filter: blur(18px) saturate(140%); box-shadow: 0 14px 36px rgba(0,0,0,0.38), inset 0 1px 0 rgba(255,255,255,0.05); transition: transform 0.35s var(--ease), box-shadow 0.35s var(--ease), border-color 0.35s var(--ease); }
-.hms-card:hover { transform: translateY(-3px); border-color: rgba(255,255,255,0.16); box-shadow: 0 24px 54px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.08); }
-.hms-rise { animation: hmsRise 0.7s var(--ease) backwards; animation-delay: var(--d, 0s); }
-@keyframes hmsRise { from { opacity: 0; transform: translateY(14px) scale(0.985); } to { opacity: 1; transform: none; } }
+/* Cards and grids: 16px radius, 24px padding, hairline border, one soft shadow */
+.hms-card { position: relative; background: var(--surface); border: 1px solid var(--line);
+  border-radius: var(--r-card); padding: 24px; box-shadow: var(--shadow); min-width: 0;
+  display: flex; flex-direction: column;
+  transition: transform 0.2s var(--ease), box-shadow 0.2s var(--ease), border-color 0.2s var(--ease); }
+.hms-card:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(17, 24, 39, 0.06); border-color: #DADDE3; }
+.hms-card.compact { padding: 16px; }
+.hms-card.flat:hover { transform: none; box-shadow: var(--shadow); border-color: var(--line); }
+.hms-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; margin-bottom: 24px; }
+.hms-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 24px; }
+.hms-2col { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: 16px; margin-bottom: 32px; }
+.hms-tiles-card { margin-bottom: 32px; }
+.hms-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 16px; margin-top: 16px; }
+.hms-tile { border: 1px solid var(--line); border-radius: 12px; padding: 16px; display: grid; gap: 8px; }
+.hms-tile-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.hms-tile-name { font-size: 14px; font-weight: 600; color: var(--ink); }
+.hms-tile-val { font-size: 12px; color: var(--ink-3); }
+.hms-2col > .hms-card { height: 100%; }
 
-.hms-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 16px; margin-bottom: 16px; }
-.hms-grid.tight { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
-.hms-split { display: grid; grid-template-columns: 1.25fr 1fr; gap: 16px; margin-top: 4px; }
-@media (max-width: 900px) { .hms-split { grid-template-columns: 1fr; } .hms-hero h1 { font-size: 34px !important; } }
+/* KPI cards */
+.hms-kpi-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 16px; }
+.hms-ico { width: 32px; height: 32px; border-radius: 8px; display: inline-flex; align-items: center;
+  justify-content: center; flex: 0 0 32px; color: var(--c); background: var(--t); }
+.hms-metric-val { font-size: 32px; line-height: 1.1; font-weight: 600; letter-spacing: -0.02em; color: var(--ink);
+  font-variant-numeric: tabular-nums; }
+.hms-metric-sub { font-size: 13px; line-height: 1.5; color: var(--ink-3); margin-top: 8px; }
+.hms-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px; padding-top: 16px;
+  border-top: 1px solid var(--line-soft); }
+.hms-stat-val { font-size: 16px; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+.hms-stat-big { font-size: 24px; line-height: 1.2; font-weight: 600; letter-spacing: -0.01em; color: var(--ink);
+  font-variant-numeric: tabular-nums; margin-top: 4px; }
+.hms-bar-wrap { margin-top: 16px; }
 
-.hms-section { font-size: 17px; font-weight: 650; letter-spacing: -0.015em; margin: 6px 0 4px; color: var(--ink); }
-.hms-sub-note { font-size: 13px; color: var(--ink-3); margin-bottom: 14px; }
-.hms-metric-top { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
-.hms-ico { width: 34px; height: 34px; border-radius: 11px; display: inline-flex; align-items: center; justify-content: center; color: var(--c); background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.08); }
-.hms-cap { font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-3); }
-.hms-metric-val { font-size: 36px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.05; color: var(--ink); font-variant-numeric: tabular-nums; animation: hmsRise 0.8s var(--ease) backwards; animation-delay: var(--d, 0s); }
-.hms-metric-sub { margin-top: 6px; font-size: 13px; color: var(--ink-2); }
-.hms-ring-wrap { display: flex; align-items: center; gap: 16px; }
-.hms-ring { width: 92px; height: 92px; flex: 0 0 auto; animation: hmsRise 0.9s var(--ease) backwards; animation-delay: var(--d, 0s); }
-.hms-ring .trk { fill: none; stroke: rgba(255,255,255,0.08); stroke-width: 10; }
-.hms-ring .arc { fill: none; stroke: url(#hmsGrad); stroke-width: 10; stroke-linecap: round; }
-.hms-ring text { fill: var(--ink); font-size: 22px; font-weight: 700; }
-
-.hms-bar { height: 8px; border-radius: 999px; background: rgba(255,255,255,0.08); overflow: hidden; margin: 8px 0 2px; }
-.hms-bar > span { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--blue), var(--blue-2)); transform-origin: left center; animation: hmsGrow 1.1s var(--ease) backwards; animation-delay: var(--d, 0s); box-shadow: 0 0 12px rgba(10,132,255,0.45); }
-.hms-bar.ok > span { background: linear-gradient(90deg, #30D158, #7CF29A); box-shadow: 0 0 12px rgba(48,209,88,0.4); }
-.hms-bar.warn > span { background: linear-gradient(90deg, #FF9F0A, #FFD60A); box-shadow: 0 0 12px rgba(255,214,10,0.35); }
-.hms-bar.bad > span { background: linear-gradient(90deg, #FF453A, #FF7A70); box-shadow: 0 0 12px rgba(255,69,58,0.4); }
+/* Progress bars, rings, segments */
+.hms-bar { height: 8px; border-radius: var(--r-pill); background: var(--track); overflow: hidden; }
+.hms-bar > span { display: block; height: 100%; border-radius: inherit; background: var(--primary);
+  transform-origin: left center; animation: hmsGrow 0.5s var(--ease) backwards; animation-delay: var(--d, 0s); }
+.hms-bar.ok > span { background: var(--green); }
+.hms-bar.warn > span { background: var(--amber); }
+.hms-bar.bad > span { background: var(--red); }
+.hms-grow .hms-bar { margin-top: 8px; }
 @keyframes hmsGrow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.hms-ring { width: 112px; height: 112px; flex: 0 0 112px; }
+.hms-ring .trk { fill: none; stroke: var(--track); stroke-width: 10; }
+.hms-ring .arc { fill: none; stroke: var(--green); stroke-width: 10; stroke-linecap: round; }
+.hms-ring text { fill: var(--ink); font-size: 20px; font-weight: 600; font-family: var(--font); }
+.hms-donut { display: flex; align-items: center; gap: 24px; }
+.hms-foot { margin-top: auto; padding-top: 16px; border-top: 1px solid var(--line-soft); display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.hms-foot .hms-stat-val { font-size: 14px; margin-top: 4px; white-space: nowrap; }
+.hms-legend { display: grid; gap: 12px; font-size: 14px; color: var(--ink-2); }
+.hms-leg { display: flex; align-items: center; gap: 8px; }
+.hms-leg b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+.hms-sw { display: inline-block; width: 10px; height: 10px; border-radius: 3px; flex: 0 0 10px; }
+.sw-green { background: var(--green); }
+.sw-primary { background: var(--primary); }
+.sw-red { background: var(--red); }
+.sw-track { background: var(--track); }
+.hms-bars { display: grid; gap: 16px; margin-top: 16px; }
+.hms-bar-row { display: grid; grid-template-columns: 72px minmax(0, 1fr) 40px 88px; align-items: center; gap: 16px; }
+.hms-bar-lbl { font-size: 14px; font-weight: 500; color: var(--ink); white-space: nowrap; }
+.hms-bar-row .hms-bar { height: 8px; }
+.hms-bar-val { font-size: 13px; color: var(--ink-2); text-align: right; font-variant-numeric: tabular-nums; }
+.hms-bar-row .hms-pill { justify-self: start; }
+.hms-legend-row { display: flex; flex-wrap: wrap; gap: 16px; font-size: 12px; color: var(--ink-3); align-items: center; }
+.hms-legend-row span.item { display: inline-flex; align-items: center; gap: 8px; }
 
-.hms-pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; letter-spacing: 0.01em; white-space: nowrap; color: var(--ink-2); background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.09); }
-.hms-pill.ok { color: var(--green); background: rgba(48,209,88,0.12); border-color: rgba(48,209,88,0.28); }
-.hms-pill.bad { color: #FF8A82; background: rgba(255,69,58,0.13); border-color: rgba(255,69,58,0.3); }
-.hms-pill.warn { color: var(--amber); background: rgba(255,214,10,0.12); border-color: rgba(255,214,10,0.28); }
-.hms-pill.info { color: var(--blue-2); background: rgba(10,132,255,0.14); border-color: rgba(10,132,255,0.3); }
-.hms-pill.muted { color: var(--ink-3); }
-
-.hms-avatar { width: 44px; height: 44px; min-width: 44px; border-radius: 15px; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: 15px; letter-spacing: 0.02em; color: #fff; background: linear-gradient(135deg, #2D8CFF, #5E5CE6); box-shadow: inset 0 1px 0 rgba(255,255,255,0.3), 0 8px 18px rgba(10,132,255,0.25); }
-.hms-avatar.sm { width: 34px; height: 34px; min-width: 34px; border-radius: 11px; font-size: 12px; }
-.hms-avatar.muted { background: linear-gradient(135deg, #3A3A3C, #2C2C2E); box-shadow: none; }
-.hms-top { display: flex; align-items: center; gap: 14px; }
+/* Pills, avatars, rows */
+.hms-pill { display: inline-flex; align-items: center; height: 24px; padding: 0 8px; border-radius: var(--r-pill);
+  font-size: 12px; font-weight: 500; white-space: nowrap; background: var(--gray-tint); color: var(--ink-2); }
+.hms-pill.ok { background: var(--green-tint); color: var(--green-ink); }
+.hms-pill.bad { background: var(--red-tint); color: var(--red-ink); }
+.hms-pill.warn { background: var(--amber-tint); color: var(--amber-ink); }
+.hms-pill.info { background: var(--primary-tint); color: var(--primary-600); }
+.hms-pill.muted { background: var(--gray-tint); color: var(--ink-3); }
+.hms-avatar { width: 32px; height: 32px; min-width: 32px; border-radius: 8px; display: inline-flex; align-items: center;
+  justify-content: center; font-size: 12px; font-weight: 600; letter-spacing: 0.02em; color: var(--c); background: var(--t); }
+.hms-avatar.lg { width: 40px; height: 40px; min-width: 40px; border-radius: 10px; font-size: 14px; }
+.hms-row { display: flex; align-items: center; gap: 16px; padding: 12px 0; border-top: 1px solid var(--line-soft); }
+.hms-row:first-child { border-top: 0; padding-top: 0; }
 .hms-grow { flex: 1; min-width: 0; }
-.hms-name { font-size: 17px; font-weight: 650; letter-spacing: -0.015em; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.hms-meta { font-size: 13px; color: var(--ink-3); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.hms-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0 4px; }
-.hms-fee-line { display: flex; justify-content: space-between; font-size: 13px; color: var(--ink-2); margin-top: 14px; font-variant-numeric: tabular-nums; }
-.hms-note { margin-top: 12px; font-size: 13px; color: var(--ink-2); line-height: 1.5; }
-.hms-complaint { margin-top: 10px; padding: 10px 12px; border-radius: 14px; background: rgba(255,69,58,0.08); border: 1px solid rgba(255,69,58,0.18); font-size: 13px; color: #FFD2CE; line-height: 1.45; }
-.hms-complaint.feed { background: rgba(255,255,255,0.04); border-color: var(--line); color: var(--ink); }
-.hms-occ { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); }
-.hms-occ:first-child { border-top: 0; }
-.hms-room-title { font-size: 22px; font-weight: 700; letter-spacing: -0.025em; color: var(--ink); }
-.hms-room-meta { font-size: 13px; color: var(--ink-3); margin-top: 3px; }
-.hms-beds { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 16px; }
-.hms-bed { width: 22px; height: 22px; border-radius: 7px; border: 1.5px dashed rgba(255,255,255,0.22); transition: transform 0.25s var(--ease); }
-.hms-bed.on { border: 0; background: linear-gradient(135deg, #2D8CFF, #5E5CE6); box-shadow: 0 4px 12px rgba(10,132,255,0.35); animation: hmsPop 0.5s var(--ease) backwards; }
-@keyframes hmsPop { from { transform: scale(0.4); opacity: 0; } 70% { transform: scale(1.12); } to { transform: scale(1); opacity: 1; } }
-.hms-row { display: flex; align-items: center; gap: 14px; padding: 12px 0; border-top: 1px solid var(--line); }
-.hms-row:first-child { border-top: 0; padding-top: 2px; }
-.hms-row-label { width: 96px; font-size: 14px; font-weight: 600; color: var(--ink); white-space: nowrap; }
-.hms-row-count { width: 62px; text-align: right; font-size: 13px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
-.hms-row-main { flex: 1; min-width: 0; }
+.hms-name { font-size: 14px; font-weight: 500; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hms-amt { font-size: 14px; font-weight: 600; color: var(--red-ink); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.hms-list { margin-top: 8px; }
+.hms-quote { font-size: 13px; line-height: 1.5; color: var(--ink-2); margin-top: 8px; }
+.hms-empty { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 24px;
+  border: 1px dashed var(--line-strong); border-radius: var(--r-card); background: var(--surface); }
+.hms-empty .hms-ico { margin-bottom: 8px; }
+.hms-empty h3 { font-size: 15px; font-weight: 600; color: var(--ink); margin: 0; }
+.hms-empty p { font-size: 13px; line-height: 1.5; color: var(--ink-3); margin: 0; }
 
-.hms-empty { text-align: center; padding: 42px 24px; border-radius: 24px; border: 1px dashed rgba(255,255,255,0.16); background: rgba(255,255,255,0.025); animation: hmsRise 0.7s var(--ease) backwards; }
-.hms-empty .hms-ico { width: 56px; height: 56px; border-radius: 18px; margin-bottom: 14px; }
-.hms-empty h3 { font-size: 20px; font-weight: 650; letter-spacing: -0.02em; margin: 0 0 6px; color: var(--ink); }
-.hms-empty p { font-size: 14px; color: var(--ink-2); margin: 0 auto; max-width: 440px; line-height: 1.55; }
+/* Students table */
+.hms-table { padding: 0; overflow: hidden; }
+.hms-table:hover { transform: none; box-shadow: var(--shadow); border-color: var(--line); }
+.hms-tr { display: grid; grid-template-columns: minmax(0, 2.4fr) minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1.8fr) minmax(0, 1fr) minmax(0, 0.8fr);
+  gap: 16px; align-items: center; min-height: 44px; padding: 12px 24px; border-top: 1px solid var(--line-soft);
+  transition: background 0.15s var(--ease); }
+.hms-tr:first-child { border-top: 0; }
+.hms-tr.head { min-height: 40px; background: var(--row-hover); padding: 8px 24px; }
+.hms-tr.head > div { font-size: 12px; font-weight: 500; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-3); }
+.hms-tr:not(.head):hover { background: var(--row-hover); }
+.hms-tr .r { text-align: right; justify-self: end; }
+.hms-person { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.hms-cell { font-size: 14px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hms-num { font-size: 14px; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--ink); }
+.txt-bad { color: var(--red-ink) !important; }
+.txt-ok { color: var(--green-ink) !important; }
+.hms-feecell { min-width: 0; }
+.hms-feecell .hms-meta { margin-top: 0; }
+.hms-feecell .hms-bar { margin-top: 8px; }
 
-.hms-flash { display: flex; align-items: center; gap: 12px; padding: 14px 18px; margin: 0 0 18px; border-radius: 18px; border: 1px solid; font-size: 14.5px; font-weight: 500; backdrop-filter: blur(14px); animation: hmsRise 0.45s var(--ease) backwards; }
-.hms-flash .hms-ico { width: 30px; height: 30px; min-width: 30px; border-radius: 10px; animation: hmsPop 0.6s 0.1s var(--ease) backwards; }
-.hms-flash.success { background: rgba(48,209,88,0.12); border-color: rgba(48,209,88,0.35); color: #C9F7D6; box-shadow: 0 0 30px rgba(48,209,88,0.12); }
-.hms-flash.success .hms-ico { color: var(--green); background: rgba(48,209,88,0.16); }
-.hms-flash.error { background: rgba(255,69,58,0.11); border-color: rgba(255,69,58,0.35); color: #FFD9D6; }
-.hms-flash.error .hms-ico { color: #FF8A82; background: rgba(255,69,58,0.16); }
+/* Rooms */
+.hms-room-title { font-size: 16px; font-weight: 600; color: var(--ink); }
+.hms-room-meta { font-size: 13px; color: var(--ink-3); margin-top: 2px; }
+.hms-segs { display: flex; gap: 4px; margin: 16px 0 0; }
+.hms-seg { flex: 1; height: 8px; border-radius: 4px; background: var(--track); }
+.hms-seg.on { background: var(--primary); }
+.is-full .hms-seg.on { background: var(--red); }
+.hms-occ-list { margin-top: 16px; }
 
-.stButton > button, [data-testid="stFormSubmitButton"] > button { border-radius: 14px !important; border: 0 !important; background: linear-gradient(180deg, #2D8CFF 0%, #0A7CF0 100%) !important; color: #FFFFFF !important; font-weight: 600 !important; letter-spacing: -0.005em !important; padding: 0.55rem 1.25rem !important; min-height: 2.75rem; box-shadow: 0 8px 22px rgba(10,132,255,0.32), inset 0 1px 0 rgba(255,255,255,0.25) !important; transition: transform 0.18s var(--ease), box-shadow 0.25s var(--ease), filter 0.2s !important; }
-.stButton > button:hover, [data-testid="stFormSubmitButton"] > button:hover { transform: translateY(-1px); filter: brightness(1.08); box-shadow: 0 12px 30px rgba(10,132,255,0.45), inset 0 1px 0 rgba(255,255,255,0.25) !important; color: #FFFFFF !important; }
-.stButton > button:active, [data-testid="stFormSubmitButton"] > button:active { transform: scale(0.975); }
-.stButton > button:focus-visible, [data-testid="stFormSubmitButton"] > button:focus-visible { outline: 3px solid rgba(10,132,255,0.55); outline-offset: 3px; }
-.stButton > button:disabled, [data-testid="stFormSubmitButton"] > button:disabled { opacity: 0.4; box-shadow: none !important; transform: none !important; }
+/* Forms: white cards, labels above, 40px controls, indigo focus ring */
+[data-testid="stForm"] { background: var(--surface); border: 1px solid var(--line) !important; border-radius: var(--r-card);
+  padding: 24px; box-shadow: var(--shadow); }
+[data-testid="stWidgetLabel"] p, [data-testid="stWidgetLabel"] label { font-size: 13px !important; font-weight: 500 !important;
+  color: var(--ink-2) !important; }
+[data-baseweb="input"] > div, [data-baseweb="select"] > div, [data-baseweb="textarea"] {
+  background: var(--surface) !important; border: 1px solid var(--line-strong) !important;
+  border-radius: var(--r-control) !important; min-height: 40px; transition: border-color 0.15s, box-shadow 0.15s !important; }
+[data-baseweb="input"]:focus-within > div, [data-baseweb="select"]:focus-within > div,
+[data-baseweb="textarea"]:focus-within { border-color: var(--primary) !important; box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.16) !important; }
+[data-baseweb="input"] input, [data-baseweb="select"] div, textarea { color: var(--ink) !important; font-size: 14px !important;
+  background: transparent !important; }
+[data-baseweb="input"] input::placeholder, textarea::placeholder { color: var(--ink-4) !important; }
+[data-testid="stCaptionContainer"] p { color: var(--ink-3) !important; font-size: 13px !important; }
 
-[data-baseweb="input"] > div, [data-baseweb="base-input"], [data-baseweb="select"] > div, [data-baseweb="textarea"] { border-radius: 14px !important; }
-[data-baseweb="input"] > div, [data-baseweb="select"] > div, [data-baseweb="textarea"] { background: rgba(255,255,255,0.05) !important; border: 1px solid rgba(255,255,255,0.11) !important; transition: border-color 0.2s, box-shadow 0.2s !important; }
-[data-baseweb="input"]:focus-within > div, [data-baseweb="select"]:focus-within > div, [data-baseweb="textarea"]:focus-within { border-color: var(--blue) !important; box-shadow: 0 0 0 4px rgba(10,132,255,0.22) !important; }
-[data-baseweb="input"] input, [data-baseweb="select"] div, textarea { color: var(--ink) !important; }
-[data-baseweb="input"] input, [data-baseweb="base-input"] input, [data-baseweb="select"] input, textarea { background: transparent !important; }
-[data-baseweb="input"] input::placeholder, textarea::placeholder { color: var(--ink-3) !important; }
-[data-baseweb="select"] > div { background: rgba(255,255,255,0.05) !important; }
-[data-testid="stWidgetLabel"] p { color: var(--ink-2) !important; font-size: 12.5px !important; font-weight: 600 !important; letter-spacing: 0.02em !important; }
-[data-testid="stForm"] { background: linear-gradient(180deg, rgba(255,255,255,0.07), rgba(255,255,255,0.03)); border: 1px solid var(--line); border-radius: 24px; padding: 24px 24px 20px; backdrop-filter: blur(18px) saturate(140%); box-shadow: 0 14px 36px rgba(0,0,0,0.38), inset 0 1px 0 rgba(255,255,255,0.05); animation: hmsRise 0.7s var(--ease) backwards; }
-[data-testid="stExpander"] { border-radius: 18px !important; border: 1px solid var(--line) !important; background: rgba(255,255,255,0.03); overflow: hidden; }
-[data-testid="stDataFrame"] { border-radius: 18px; overflow: hidden; border: 1px solid var(--line); }
-[data-testid="stCaptionContainer"] p { color: var(--ink-3) !important; }
-div[data-testid="stAlert"] { border-radius: 18px; }
+/* Buttons: one solid primary, no glow */
+.stButton > button, [data-testid="stFormSubmitButton"] > button {
+  height: 40px; min-height: 40px; padding: 0 16px; border-radius: var(--r-control) !important; border: 0 !important;
+  background: var(--primary) !important; color: #FFFFFF !important; font-size: 14px !important; font-weight: 500 !important;
+  box-shadow: none !important; transition: background 0.15s var(--ease), transform 0.15s var(--ease), opacity 0.15s !important; }
+.stButton > button:hover, [data-testid="stFormSubmitButton"] > button:hover { background: var(--primary-600) !important; color: #FFFFFF !important; }
+.stButton > button:active, [data-testid="stFormSubmitButton"] > button:active { transform: scale(0.98); }
+.stButton > button:focus-visible, [data-testid="stFormSubmitButton"] > button:focus-visible { outline: 3px solid rgba(79, 70, 229, 0.3); outline-offset: 2px; }
+.stButton > button:disabled, [data-testid="stFormSubmitButton"] > button:disabled { opacity: 0.45; background: var(--primary) !important; }
 
+/* Flash messages */
+.hms-flash { display: flex; align-items: center; gap: 12px; padding: 12px 16px; margin: 0 0 24px; border-radius: 12px;
+  border: 1px solid; font-size: 14px; font-weight: 500; line-height: 1.4; animation: hmsFade 0.25s var(--ease) backwards; }
+.hms-flash.success { background: var(--green-tint); border-color: #A7F3D0; color: #065F46; }
+.hms-flash.error { background: var(--red-tint); border-color: #FECACA; color: #991B1B; }
+
+/* Checklist (Add student) */
+.hms-checks { margin: 16px 0 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+.hms-checks li { position: relative; padding-left: 16px; font-size: 14px; line-height: 1.5; color: var(--ink-2); }
+.hms-checks li::before { content: ""; position: absolute; left: 0; top: 8px; width: 6px; height: 6px; border-radius: 50%; background: var(--primary); }
+
+/* Motion: one short fade on entry, a 1px hover lift, nothing ambient */
+@keyframes hmsFade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.hms-rise { animation: hmsFade 0.25s var(--ease) backwards; animation-delay: var(--d, 0s); }
+
+/* Responsive */
+@media (max-width: 1100px) {
+  .hms-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 900px) {
+  .hms-2col { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 760px) {
+  .block-container { padding: 24px 16px 48px !important; }
+  .hms-hero h1 { font-size: 24px; }
+  .hms-kpis { grid-template-columns: minmax(0, 1fr); }
+  .hms-col-opt { display: none !important; }
+  .hms-tr { grid-template-columns: minmax(0, 1fr) auto auto; padding: 12px 16px; }
+  .hms-tr.head { display: none; }
+  .hms-bar-row { grid-template-columns: 64px minmax(0, 1fr) 36px; }
+  .hms-bar-row .hms-pill { display: none; }
+  .hms-donut { flex-direction: column; align-items: flex-start; }
+}
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
-</style>
 """
 
-RING_DEFS = ('<svg width="0" height="0" style="position:absolute"><defs>'
-             '<linearGradient id="hmsGrad" x1="0%" y1="0%" x2="100%" y2="100%">'
-             '<stop offset="0%" stop-color="#64B5FF"/><stop offset="100%" stop-color="#0A84FF"/>'
-             '</linearGradient></defs></svg>')
+# Inline SVG icons for the sidebar, applied as CSS masks so the colour follows the nav state.
+NAV_ICONS = {
+    "Dashboard": "home", "Students": "users", "Rooms": "door", "Add student": "user-plus",
+    "Allot room": "link", "Record fee": "wallet", "Complaints": "message",
+}
+
+
+def svg_data_uri(name):
+    markup = (f'<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" '
+              f'stroke="#000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">{ICONS[name]}</svg>')
+    return "data:image/svg+xml," + quote(markup, safe="")
+
+
+NAV_ICON_CSS = "".join(
+    f'[data-testid="stSidebar"] div:nth-child({i + 1}) > label[data-testid="stRadioOption"]::before {{ '
+    f'-webkit-mask-image: url("{svg_data_uri(NAV_ICONS[page])}"); mask-image: url("{svg_data_uri(NAV_ICONS[page])}"); }}'
+    for i, page in enumerate(PAGE_NAMES))
+
+STYLE_BLOCK = "<style>" + CSS + NAV_ICON_CSS + "</style>"
+
+
+# ---------------------------------------------------------------------------
+# Presentation helpers (pure HTML builders; every user value goes through esc())
+# ---------------------------------------------------------------------------
+
+TONE_CLASSES = ["tone-indigo", "tone-green", "tone-amber", "tone-red"]
+
+
+def tone_for(name):
+    """Deterministic avatar tone: the same name always gets the same colour across reruns and processes."""
+    return TONE_CLASSES[sum(ord(ch) for ch in name) % len(TONE_CLASSES)]
+
+
+def avatar(name, large=False):
+    size = " lg" if large else ""
+    return f'<span class="hms-avatar {tone_for(name)}{size}">{esc(initials(name))}</span>'
+
+
+def pill(text, kind="muted"):
+    return f'<span class="hms-pill {kind}">{esc(text)}</span>'
+
+
+def bar_html(percent, tone="", delay=0.0):
+    pct = max(0.0, min(percent, 100.0))
+    return f'<div class="hms-bar {tone}"><span style="width:{pct:.1f}%;--d:{delay:.2f}s"></span></div>'
 
 
 def ring_html(percent, delay):
     pct = max(0.0, min(percent, 100.0))
-    return (f'<svg class="hms-ring" viewBox="0 0 120 120" '
+    return (f'<svg class="hms-ring" viewBox="0 0 120 120" role="img" aria-label="{pct:.0f} percent collected" '
             f'style="--d:{delay:.2f}s"><circle class="trk" cx="60" cy="60" r="50"/>'
             f'<circle class="arc" cx="60" cy="60" r="50" pathLength="100" '
             f'stroke-dasharray="{pct:.1f} 100" transform="rotate(-90 60 60)"/>'
             f'<text x="60" y="66" text-anchor="middle">{pct:.0f}%</text></svg>')
 
 
-def bar_html(percent, tone="", delay=0.0):
-    pct = max(0.0, min(percent, 100.0))
-    return (f'<div class="hms-bar {tone}"><span style="width:{pct:.1f}%;'
-            f'--d:{delay:.2f}s"></span></div>')
-
-
 def empty_state(icon, title, text):
-    return (f'<div class="hms-empty"><div class="hms-ico" style="--c:#8E8E93;'
-            f'margin-left:auto;margin-right:auto;background:rgba(255,255,255,0.06)">{svg(icon, 26)}</div>'
+    return (f'<div class="hms-empty"><span class="hms-ico tone-indigo">{svg(icon, 16)}</span>'
             f'<h3>{esc(title)}</h3><p>{esc(text)}</p></div>')
 
 
-def page_header(title, subtitle, eyebrow="Hostel management"):
-    show_html(f'<div class="hms-hero hms-rise"><div class="hms-eyebrow">{esc(eyebrow)}</div>'
-              f'<h1>{esc(title)}</h1><p>{esc(subtitle)}</p></div>')
+def section_head(title, subtitle=""):
+    note = f'<div class="hms-sub-note">{esc(subtitle)}</div>' if subtitle else ""
+    return f'<div class="hms-sec-head"><div class="hms-section">{esc(title)}</div>{note}</div>'
 
 
-def metric_html(label, value, sub, tone, icon, delay):
+def page_header(title, subtitle):
+    show_html(f'<div class="hms-hero hms-rise"><h1>{esc(title)}</h1><p>{esc(subtitle)}</p></div>')
+
+
+def kpi_html(label, value, sub, tone, icon, delay, bar=None, bar_tone=""):
+    bar_block = f'<div class="hms-bar-wrap">{bar_html(bar, bar_tone, delay + 0.1)}</div>' if bar is not None else ""
     return (f'<div class="hms-card hms-rise" style="--d:{delay:.2f}s">'
-            f'<div class="hms-metric-top"><span class="hms-ico" style="--c:{TONES[tone]}">{svg(icon)}</span>'
-            f'<span class="hms-cap">{esc(label)}</span></div>'
-            f'<div class="hms-metric-val" style="--d:{delay + 0.1:.2f}s">{esc(value)}</div>'
-            f'<div class="hms-metric-sub">{esc(sub)}</div></div>')
+            f'<div class="hms-kpi-top"><span class="hms-cap">{esc(label)}</span>'
+            f'<span class="hms-ico {tone}">{svg(icon, 16)}</span></div>'
+            f'<div class="hms-metric-val">{esc(value)}</div>'
+            f'<div class="hms-metric-sub">{esc(sub)}</div>{bar_block}</div>')
+
+
+def occupancy_html(m, delay):
+    return (f'<div class="hms-card hms-rise" style="--d:{delay:.2f}s">'
+            f'<div class="hms-kpi-top"><span class="hms-cap">Occupancy</span>'
+            f'<span class="hms-ico tone-indigo">{svg("bed", 16)}</span></div>'
+            f'<div class="hms-metric-val">{m["occupancy"]:.0f}%</div>'
+            f'<div class="hms-metric-sub">{m["occupied"]} of {m["total_beds"]} beds occupied</div>'
+            f'<div class="hms-bar-wrap">{bar_html(m["occupancy"], "", delay + 0.1)}</div>'
+            f'<div class="hms-stats"><div><div class="hms-stat-val">{m["occupied"]}</div>'
+            f'<div class="hms-cap">Occupied</div></div>'
+            f'<div><div class="hms-stat-val">{m["available"]}</div>'
+            f'<div class="hms-cap">Available</div></div></div></div>')
 
 
 def flash_html(kind, message):
     icon = "check" if kind == "success" else "alert"
-    return (f'<div class="hms-flash {kind}"><span class="hms-ico">{svg(icon, 16)}</span>'
+    tone = "tone-green" if kind == "success" else "tone-red"
+    return (f'<div class="hms-flash {kind}"><span class="hms-ico {tone}">{svg(icon, 14)}</span>'
             f'<span>{esc(message)}</span></div>')
 
 
@@ -635,77 +791,114 @@ def render_flash():
         show_html(flash_html(kind, message))
 
 
-def student_card_html(student, hostel, delay):
+def room_bar_row(room, delay):
+    occupied = len(room.student_ids)
+    pct = (occupied * 100 / room.capacity) if room.capacity else 0
+    label, state_tone = room_state(room)
+    bar_tone = "bad" if state_tone == "bad" else ""
+    pill_kind = {"bad": "bad", "muted": "muted", "ok": "info"}[state_tone]
+    return (f'<div class="hms-bar-row"><span class="hms-bar-lbl">Room {room.room_number}</span>'
+            f'{bar_html(pct, bar_tone, delay)}'
+            f'<span class="hms-bar-val">{occupied}/{room.capacity}</span>'
+            f'{pill(label, pill_kind)}</div>')
+
+
+def room_tile(room, delay):
+    occupied = len(room.student_ids)
+    pct = (occupied * 100 / room.capacity) if room.capacity else 0
+    label, state_tone = room_state(room)
+    bar_tone = "bad" if state_tone == "bad" else ""
+    pill_kind = {"bad": "bad", "muted": "muted", "ok": "info"}[state_tone]
+    return (f'<div class="hms-tile"><div class="hms-tile-top"><span class="hms-tile-name">Room {room.room_number}</span>'
+            f'{pill(label, pill_kind)}</div>{bar_html(pct, bar_tone, delay)}'
+            f'<div class="hms-tile-val">{occupied} of {room.capacity} beds filled</div></div>')
+
+
+def fee_row(student, delay):
+    paid_pct = (student.fee_paid * 100 / student.total_fee) if student.total_fee else 0
+    return (f'<div class="hms-row">{avatar(student.name)}'
+            f'<div class="hms-grow"><div class="hms-name">{esc(student.name)}</div>'
+            f'<div class="hms-meta">{esc(student.student_id)} \u00b7 {money(student.fee_paid)} of '
+            f'{money(student.total_fee)} paid</div>{bar_html(paid_pct, "", delay)}</div>'
+            f'<span class="hms-amt">{money(student.fee_balance())}</span></div>')
+
+
+def complaint_items(hostel):
+    """Every logged complaint, grouped by student ID, in the order it was logged."""
+    return [(s, text) for s in sorted(hostel.students.values(), key=lambda s: s.student_id)
+            for text in s.complaints]
+
+
+def complaint_row(student, text):
+    room = f"Room {student.room_number}" if student.room_number is not None else "No room yet"
+    return (f'<div class="hms-row">{avatar(student.name)}<div class="hms-grow">'
+            f'<div class="hms-name">{esc(student.name)}</div>'
+            f'<div class="hms-meta">{esc(student.student_id)} \u00b7 {esc(room)}</div>'
+            f'<div class="hms-quote">{esc(text)}</div></div></div>')
+
+
+def student_row_html(student):
     balance = student.fee_balance()
     paid_pct = (student.fee_paid * 100 / student.total_fee) if student.total_fee else 0
     if student.room_number is not None:
-        room_chip = f'<span class="hms-pill info">Room {student.room_number}</span>'
+        room = pill(f"Room {student.room_number}", "info")
     else:
-        room_chip = '<span class="hms-pill muted">No room yet</span>'
+        room = pill("No room yet", "muted")
     if balance <= 0:
-        balance_chip = '<span class="hms-pill ok">Fees cleared</span>'
-        tone = "ok"
+        balance_cell = '<span class="hms-num txt-ok">Cleared</span>'
     else:
-        balance_chip = f'<span class="hms-pill bad">{money(balance)} due</span>'
-        tone = ""
-    complaint_html = ""
+        balance_cell = f'<span class="hms-num txt-bad">{money(balance)}</span>'
     if student.complaints:
-        complaint_html = (f'<span class="hms-pill warn">{len(student.complaints)} complaint'
-                          f'{"s" if len(student.complaints) != 1 else ""}</span>')
-        for text in student.complaints[:2]:
-            complaint_html += f'<div class="hms-complaint">{esc(text)}</div>'
-        if len(student.complaints) > 2:
-            complaint_html += f'<div class="hms-note">+ {len(student.complaints) - 2} more</div>'
-    return (f'<div class="hms-card hms-rise" style="--d:{delay:.2f}s">'
-            f'<div class="hms-top"><span class="hms-avatar">{esc(initials(student.name))}</span>'
-            f'<div class="hms-grow"><div class="hms-name">{esc(student.name)}</div>'
-            f'<div class="hms-meta">{esc(student.student_id)} \u00b7 {esc(student.course)}</div></div></div>'
-            f'<div class="hms-chips">{room_chip}{balance_chip}<span class="hms-pill muted">{esc(student.phone)}</span></div>'
-            f'<div class="hms-fee-line"><span>Paid {money(student.fee_paid)} of {money(student.total_fee)}</span>'
-            f'<span>{paid_pct:.0f}%</span></div>'
-            f'{bar_html(paid_pct, tone, delay + 0.1)}'
-            f'{complaint_html}</div>')
+        complaints_cell = pill(str(len(student.complaints)), "warn")
+    else:
+        complaints_cell = '<span class="hms-meta">0</span>'
+    fee_cell = (f'<div class="hms-feecell"><div class="hms-cell">{money(student.fee_paid)} of '
+                f'{money(student.total_fee)}</div>{bar_html(paid_pct, "ok" if balance <= 0 else "")}</div>')
+    person = (f'<div class="hms-person">{avatar(student.name)}<div class="hms-grow">'
+              f'<div class="hms-name">{esc(student.name)}</div>'
+              f'<div class="hms-meta">{esc(student.student_id)} \u00b7 {esc(student.phone)}</div></div></div>')
+    return (f'<div class="hms-tr">{person}'
+            f'<div class="hms-cell hms-col-opt">{esc(student.course)}</div>'
+            f'<div>{room}</div>'
+            f'<div class="hms-col-opt">{fee_cell}</div>'
+            f'<div class="r">{balance_cell}</div>'
+            f'<div class="r hms-col-opt">{complaints_cell}</div></div>')
+
+
+def students_table_html(students):
+    head = ('<div class="hms-tr head"><div>Student</div><div class="hms-col-opt">Course</div><div>Room</div>'
+            '<div class="hms-col-opt">Fees paid</div><div class="r">Balance</div>'
+            '<div class="r hms-col-opt">Complaints</div></div>')
+    rows = "".join(student_row_html(s) for s in students)
+    return f'<div class="hms-card flat hms-table hms-rise">{head}{rows}</div>'
 
 
 def room_card_html(room, hostel, delay):
     occupied = len(room.student_ids)
     state_label, state_tone = room_state(room)
-    pill_class = {"bad": "bad", "muted": "muted", "ok": "ok"}[state_tone]
-    beds = "".join(f'<span class="hms-bed{" on" if i < occupied else ""}"></span>'
-                   for i in range(room.capacity))
+    pill_kind = {"bad": "bad", "muted": "muted", "ok": "info"}[state_tone]
+    segments = "".join(f'<span class="hms-seg{" on" if i < occupied else ""}"></span>'
+                       for i in range(room.capacity))
     if room.student_ids:
-        occupants = ""
-        for sid in room.student_ids:
-            student = hostel.students.get(sid)
-            name = student.name if student else "Unknown student"
-            course = student.course if student else ""
-            occupants += (f'<div class="hms-occ"><span class="hms-avatar sm">{esc(initials(name))}</span>'
-                          f'<div class="hms-grow"><div class="hms-name" style="font-size:14px">{esc(name)}</div>'
-                          f'<div class="hms-meta">{esc(sid)}{" \u00b7 " + esc(course) if course else ""}</div></div></div>')
+        occupants = "".join(occupant_row(sid, hostel) for sid in room.student_ids)
     else:
-        occupants = '<div class="hms-note">Ready for allotment. No one assigned yet.</div>'
-    pct = (occupied * 100 / room.capacity) if room.capacity else 0
-    tone = {"bad": "bad", "muted": "", "ok": "ok"}[state_tone]
-    return (f'<div class="hms-card hms-rise" style="--d:{delay:.2f}s">'
-            f'<div class="hms-top" style="justify-content:space-between"><div>'
-            f'<div class="hms-room-title">Room {room.room_number}</div>'
+        occupants = '<div class="hms-meta">Ready for allotment. No one assigned yet.</div>'
+    full_class = " is-full" if state_tone == "bad" else ""
+    return (f'<div class="hms-card hms-rise{full_class}" style="--d:{delay:.2f}s">'
+            f'<div class="hms-kpi-top"><div><div class="hms-room-title">Room {room.room_number}</div>'
             f'<div class="hms-room-meta">Capacity {room.capacity} \u00b7 {occupied} occupied</div></div>'
-            f'<span class="hms-pill {pill_class}">{esc(state_label)}</span></div>'
-            f'<div class="hms-beds">{beds}</div>'
-            f'{bar_html(pct, tone, delay + 0.1)}'
-            f'<div style="margin-top:12px">{occupants}</div></div>')
+            f'{pill(state_label, pill_kind)}</div>'
+            f'<div class="hms-segs">{segments}</div>'
+            f'<div class="hms-occ-list">{occupants}</div></div>')
 
 
-def room_row_html(room, delay):
-    occupied = len(room.student_ids)
-    pct = (occupied * 100 / room.capacity) if room.capacity else 0
-    label, tone = room_state(room)
-    bar_tone = {"bad": "bad", "muted": "", "ok": "ok"}[tone]
-    pill_class = {"bad": "bad", "muted": "muted", "ok": "ok"}[tone]
-    return (f'<div class="hms-row"><span class="hms-row-label">Room {room.room_number}</span>'
-            f'<div class="hms-row-main">{bar_html(pct, bar_tone, delay)}</div>'
-            f'<span class="hms-row-count">{occupied}/{room.capacity}</span>'
-            f'<span class="hms-pill {pill_class}" style="min-width:74px;justify-content:center">{esc(label)}</span></div>')
+def occupant_row(student_id, hostel):
+    student = hostel.students.get(student_id)
+    name = student.name if student else "Unknown student"
+    course = student.course if student else ""
+    meta = student_id + (" \u00b7 " + course if course else "")
+    return (f'<div class="hms-row">{avatar(name)}<div class="hms-grow">'
+            f'<div class="hms-name">{esc(name)}</div><div class="hms-meta">{esc(meta)}</div></div></div>')
 
 
 def option_labels(students):
@@ -720,59 +913,81 @@ def page_dashboard(hostel):
     m = hostel_metrics(hostel)
     page_header("Overview", datetime.now().strftime("%A, %d %B %Y") + " \u00b7 live occupancy, fees and allotments")
 
+    waiting = m["students"] - m["allotted"]
     show_html(
-        '<div class="hms-grid">'
-        + metric_html("Students", m["students"],
-                      f'{m["allotted"]} with a room \u00b7 {m["students"] - m["allotted"]} waiting', "blue", "users", 0.05)
-        + metric_html("Rooms", m["rooms"], f'{m["total_beds"]} beds in total', "violet", "door", 0.10)
-        + metric_html("Occupied beds", m["occupied"], f'of {m["total_beds"]} beds', "green", "bed", 0.15)
-        + metric_html("Available beds", m["available"], "ready to allot", "teal", "check", 0.20)
-        + '</div>'
-    )
-
-    occupancy_card = (f'<div class="hms-card hms-rise" style="--d:0.25s"><div class="hms-cap">Occupancy</div>'
-                      f'<div class="hms-ring-wrap" style="margin-top:12px">{ring_html(m["occupancy"], 0.3)}'
-                      f'<div><div class="hms-metric-val" style="font-size:26px">{m["occupied"]} of {m["total_beds"]}</div>'
-                      f'<div class="hms-metric-sub">beds currently filled</div></div></div></div>')
-    collected_card = (f'<div class="hms-card hms-rise" style="--d:0.3s">'
-                      f'<div class="hms-metric-top"><span class="hms-ico" style="--c:{TONES["blue"]}">{svg("wallet")}</span>'
-                      f'<span class="hms-cap">Fees collected</span></div>'
-                      f'<div class="hms-metric-val">{money(m["collected"])}</div>'
-                      f'<div class="hms-metric-sub">{m["collected_pct"]:.0f}% of {money(m["billed"])} billed</div>'
-                      f'{bar_html(m["collected_pct"], "ok", 0.4)}</div>')
-    balance_card = (f'<div class="hms-card hms-rise" style="--d:0.35s">'
-                    f'<div class="hms-metric-top"><span class="hms-ico" style="--c:{TONES["red"]}">{svg("alert")}</span>'
-                    f'<span class="hms-cap">Fee balance</span></div>'
-                    f'<div class="hms-metric-val">{money(m["balance"])}</div>'
-                    f'<div class="hms-metric-sub">outstanding across {m["owing"]} student(s)</div></div>')
-    show_html('<div class="hms-grid tight">' + occupancy_card + collected_card + balance_card + '</div>')
+        '<div class="hms-kpis">'
+        + kpi_html("Students", m["students"], f'{m["allotted"]} with a room \u00b7 {waiting} waiting',
+                   "tone-indigo", "users", 0.00,
+                   bar=(m["allotted"] * 100 / m["students"]) if m["students"] else 0)
+        + occupancy_html(m, 0.05)
+        + kpi_html("Fees collected", money(m["collected"]),
+                   f'{m["collected_pct"]:.0f}% of {money(m["billed"])} billed', "tone-green", "wallet", 0.10,
+                   bar=m["collected_pct"], bar_tone="ok")
+        + kpi_html("Fee balance", money(m["balance"]),
+                   f'Outstanding across {m["owing"]} student(s)', "tone-red", "alert", 0.15)
+        + "</div>")
 
     rooms = sorted(hostel.rooms.values(), key=lambda r: r.room_number)
-    if rooms:
-        room_rows = "".join(room_row_html(r, 0.2 + i * 0.05) for i, r in enumerate(rooms[:10]))
-        more = f'<div class="hms-note">+ {len(rooms) - 10} more on the Rooms page</div>' if len(rooms) > 10 else ""
-        rooms_panel = (f'<div class="hms-section">Rooms at a glance</div>'
-                       f'<div class="hms-sub-note">Occupancy for every room</div>{room_rows}{more}')
+    if m["billed"]:
+        collected = m["collected_pct"]
+        fee_body = (f'<div class="hms-donut">{ring_html(collected, 0.2)}<div class="hms-legend">'
+                    f'<div class="hms-leg"><span class="hms-sw sw-green"></span>Collected '
+                    f'<b>{collected:.0f}%</b></div>'
+                    f'<div class="hms-leg"><span class="hms-sw sw-track"></span>Outstanding '
+                    f'<b>{100 - collected:.0f}%</b></div></div></div>')
     else:
-        rooms_panel = empty_state("door", "No rooms yet", "Add a room on the Rooms page to start allotting beds.")
+        fee_body = empty_state("wallet", "No fees billed yet", "Fee totals appear here once a student is added.")
+
+    if rooms:
+        legend = ('<div class="hms-legend-row"><span class="item"><span class="hms-sw sw-red"></span>Full</span>'
+                  '<span class="item"><span class="hms-sw sw-primary"></span>Partly filled</span>'
+                  '<span class="item"><span class="hms-sw sw-track"></span>Empty</span></div>')
+        room_body = legend + '<div class="hms-bars">' + "".join(
+            room_bar_row(r, 0.2 + 0.03 * i) for i, r in enumerate(rooms)) + "</div>"
+    else:
+        room_body = empty_state("door", "No rooms yet", "Add a room on the Rooms page to start allotting beds.")
+
+    foot = ""
+    if m["billed"]:
+        foot = ('<div class="hms-foot">'
+                f'<div><div class="hms-cap">Billed</div><div class="hms-stat-val">{money(m["billed"])}</div></div>'
+                f'<div><div class="hms-cap">Collected</div><div class="hms-stat-val">{money(m["collected"])}</div></div>'
+                f'<div><div class="hms-cap">Outstanding</div><div class="hms-stat-val">{money(m["balance"])}</div></div>'
+                '</div>')
+    show_html(
+        '<div class="hms-2col">'
+        f'<div class="hms-card hms-rise" style="--d:0.2s">{section_head("Fee collection", "Share of billed fees collected so far")}{fee_body}{foot}</div>'
+        f'<div class="hms-card hms-rise" style="--d:0.25s">{section_head("Room occupancy", "Filled beds in each room")}{room_body}</div>'
+        '</div>')
+
+    if rooms:
+        tiles = "".join(room_tile(r, 0.3 + 0.02 * i) for i, r in enumerate(rooms))
+        show_html(f'<div class="hms-card hms-rise hms-tiles-card" style="--d:0.3s">'
+                  f'{section_head("Rooms at a glance", "Occupancy and status for every room")}'
+                  f'<div class="hms-tiles">{tiles}</div></div>')
 
     owing = sorted((s for s in hostel.students.values() if s.fee_balance() > 0),
                    key=lambda s: s.fee_balance(), reverse=True)
     if owing:
-        owing_rows = ""
-        for i, s in enumerate(owing[:6]):
-            paid_pct = (s.fee_paid * 100 / s.total_fee) if s.total_fee else 0
-            owing_rows += (f'<div class="hms-row"><span class="hms-avatar sm">{esc(initials(s.name))}</span>'
-                           f'<div class="hms-row-main"><div class="hms-name" style="font-size:14px">{esc(s.name)}</div>'
-                           f'{bar_html(paid_pct, "", 0.2 + i * 0.05)}</div>'
-                           f'<span class="hms-pill bad">{money(s.fee_balance())}</span></div>')
-        fees_panel = (f'<div class="hms-section">Fees outstanding</div>'
-                      f'<div class="hms-sub-note">Largest balances first</div>{owing_rows}')
+        rows = "".join(fee_row(s, 0.2 + 0.04 * i) for i, s in enumerate(owing[:6]))
+        more = f'<div class="hms-note">+ {len(owing) - 6} more on the Record fee page</div>' if len(owing) > 6 else ""
+        fees_body = f'<div class="hms-list">{rows}{more}</div>'
     else:
-        fees_panel = empty_state("check", "All accounts settled", "No student has a pending fee balance.")
+        fees_body = empty_state("check", "All accounts settled", "No student has a pending fee balance.")
 
-    show_html(f'<div class="hms-split"><div class="hms-card hms-rise" style="--d:0.4s">{rooms_panel}</div>'
-              f'<div class="hms-card hms-rise" style="--d:0.45s">{fees_panel}</div></div>')
+    items = complaint_items(hostel)
+    if items:
+        feed = "".join(complaint_row(s, text) for s, text in items[:4])
+        more = f'<div class="hms-note">+ {len(items) - 4} more on the Complaints page</div>' if len(items) > 4 else ""
+        complaints_body = f'<div class="hms-list">{feed}{more}</div>'
+    else:
+        complaints_body = empty_state("message", "No complaints logged", "When residents report an issue, it will show up here.")
+
+    show_html(
+        '<div class="hms-2col">'
+        f'<div class="hms-card hms-rise" style="--d:0.3s">{section_head("Fees outstanding", "Largest balances first")}{fees_body}</div>'
+        f'<div class="hms-card hms-rise" style="--d:0.35s">{section_head("Recent complaints", f"{len(items)} logged in total")}{complaints_body}</div>'
+        '</div>')
 
 
 def page_students(hostel):
@@ -795,36 +1010,9 @@ def page_students(hostel):
                             st.session_state.get(K_FILTER, STUDENT_FILTERS[0]))
     st.caption(f"Showing {len(shown)} of {len(students)} students")
     if shown:
-        show_html('<div class="hms-grid tight">'
-                  + "".join(student_card_html(s, hostel, 0.04 * min(i, 12)) for i, s in enumerate(shown))
-                  + "</div>")
+        show_html(students_table_html(shown))
     else:
         show_html(empty_state("search", "No matches", "Try a different name, ID, room or filter."))
-
-    with st.expander("Table view"):
-        rows = []
-        for s in students:
-            rows.append({
-                "ID": s.student_id,
-                "Name": s.name,
-                "Phone": s.phone,
-                "Course": s.course,
-                "Room": s.room_number if s.room_number is not None else None,
-                "Total fee": s.total_fee,
-                "Paid": s.fee_paid,
-                "Balance": s.fee_balance(),
-                "Complaints": len(s.complaints),
-            })
-        st.dataframe(
-            rows,
-            hide_index=True,
-            column_config={
-                "Room": st.column_config.NumberColumn("Room", format="%d"),
-                "Total fee": st.column_config.NumberColumn("Total fee", format="\u20b9%d"),
-                "Paid": st.column_config.NumberColumn("Paid", format="\u20b9%d"),
-                "Balance": st.column_config.NumberColumn("Balance", format="\u20b9%d"),
-            },
-        )
 
 
 def page_rooms(hostel):
@@ -832,16 +1020,13 @@ def page_rooms(hostel):
     free = sum(r.available_beds() for r in rooms)
     page_header("Rooms", f"{len(rooms)} rooms \u00b7 {free} beds available across the hostel")
 
-    show_html('<div class="hms-section">Add a room</div>'
-              '<div class="hms-sub-note">Room numbers must be unique. Capacity is the number of beds.</div>')
+    show_html(section_head("Add a room", "Room numbers must be unique. Capacity is the number of beds."))
     with st.form("add_room_form", border=False):
         c1, c2, c3 = st.columns([2, 2, 1], vertical_alignment="bottom")
         with c1:
-            st.number_input("Room number", step=1, value=None, placeholder="e.g. 106",
-                            key=K_AR["number"])
+            st.number_input("Room number", step=1, value=None, placeholder="e.g. 106", key=K_AR["number"])
         with c2:
-            st.number_input("Capacity (beds)", step=1, value=None, placeholder="e.g. 2",
-                            key=K_AR["capacity"])
+            st.number_input("Capacity (beds)", step=1, value=None, placeholder="e.g. 2", key=K_AR["capacity"])
         with c3:
             st.form_submit_button("Add room", on_click=on_add_room, type="primary", width="stretch")
 
@@ -849,8 +1034,8 @@ def page_rooms(hostel):
         show_html(empty_state("door", "No rooms yet", "Add your first room above. Students can be allotted once "
                                                     "a room exists."))
         return
-    show_html('<div class="hms-section" style="margin-top:14px">All rooms</div>'
-              '<div class="hms-grid tight">'
+    show_html(f'<div style="margin-top:24px">{section_head("All rooms")}</div>'
+              '<div class="hms-grid">'
               + "".join(room_card_html(r, hostel, 0.04 * min(i, 12)) for i, r in enumerate(rooms))
               + "</div>")
 
@@ -880,15 +1065,13 @@ def page_add_student(hostel):
     with right:
         show_html(
             '<div class="hms-card hms-rise" style="--d:0.1s">'
-            '<div class="hms-section">Before you save</div>'
-            '<div class="hms-sub-note">These checks run automatically.</div>'
-            '<div class="hms-note">\u2022 Student ID must be unique.<br>\u2022 All fields are required.<br>'
-            '\u2022 Phone number must contain digits.<br>\u2022 Total fee must be greater than zero.</div>'
-            '<div class="hms-grid" style="grid-template-columns:1fr 1fr;margin:18px 0 0">'
-            f'<div><div class="hms-cap">Students</div><div class="hms-metric-val" style="font-size:28px">{len(students)}</div></div>'
-            f'<div><div class="hms-cap">Free rooms</div><div class="hms-metric-val" style="font-size:28px">{free_rooms}</div></div>'
-            '</div></div>'
-        )
+            + section_head("Before you save", "These checks run automatically.")
+            + '<ul class="hms-checks"><li>Student ID must be unique.</li><li>All fields are required.</li>'
+              '<li>Phone must contain digits.</li><li>Total fee must be greater than zero.</li></ul>'
+            + '<div class="hms-stats">'
+            + f'<div><div class="hms-stat-val">{len(students)}</div><div class="hms-cap">Students</div></div>'
+            + f'<div><div class="hms-stat-val">{free_rooms}</div><div class="hms-cap">Free rooms</div></div>'
+            + '</div></div>')
 
 
 def page_allot(hostel):
@@ -922,17 +1105,18 @@ def page_allot(hostel):
                           key=lambda s: (s.room_number, s.student_id))
         if allotted:
             rows = "".join(
-                f'<div class="hms-row"><span class="hms-avatar sm">{esc(initials(s.name))}</span>'
-                f'<div class="hms-row-main"><div class="hms-name" style="font-size:14px">{esc(s.name)}</div>'
+                f'<div class="hms-row">{avatar(s.name)}<div class="hms-grow">'
+                f'<div class="hms-name">{esc(s.name)}</div>'
                 f'<div class="hms-meta">{esc(s.student_id)} \u00b7 {esc(s.course)}</div></div>'
-                f'<span class="hms-pill info">Room {s.room_number}</span></div>'
+                f'{pill(f"Room {s.room_number}", "info")}</div>'
                 for s in allotted[:12])
             more = f'<div class="hms-note">+ {len(allotted) - 12} more on the Students page</div>' if len(allotted) > 12 else ""
-            body = rows + more
+            body = f'<div class="hms-list">{rows}{more}</div>'
         else:
             body = '<div class="hms-note">No one has been allotted a room yet.</div>'
-        show_html(f'<div class="hms-card hms-rise" style="--d:0.1s"><div class="hms-section">Current allotments</div>'
-                  f'<div class="hms-sub-note">{len(allotted)} allotted \u00b7 {len(unallotted)} waiting</div>{body}</div>')
+        allot_sub = f"{len(allotted)} allotted \u00b7 {len(unallotted)} waiting"
+        show_html(f'<div class="hms-card hms-rise" style="--d:0.1s">'
+                  f'{section_head("Current allotments", allot_sub)}{body}</div>')
 
 
 def page_fee(hostel):
@@ -959,42 +1143,43 @@ def page_fee(hostel):
             before = student.fee_balance()
             amount = st.session_state.get(K_FE["amount"])
             if before <= 0:
-                after_html = '<span class="hms-pill ok">Fully paid, no balance left</span>'
-            elif isinstance(amount, (int, float)) and amount > 0 and amount <= before:
-                after_html = f'<span class="hms-pill info">{money(before - amount)} after this payment</span>'
+                after_html = pill("Fully paid, no balance left", "ok")
+            elif isinstance(amount, (int, float)) and 0 < amount <= before:
+                after_html = pill(f"{money(before - amount)} after this payment", "info")
             elif isinstance(amount, (int, float)) and amount > before:
-                after_html = f'<span class="hms-pill bad">Above the balance of {money(before)}</span>'
+                after_html = pill(f"Above the balance of {money(before)}", "bad")
             else:
-                after_html = '<span class="hms-pill muted">Enter an amount to preview the new balance</span>'
+                after_html = pill("Enter an amount to preview the new balance", "muted")
+            if isinstance(amount, (int, float)) and amount > 0:
+                after_value = money(max(before - amount, 0))
+            else:
+                after_value = "\u2014"
             show_html(
-                '<div class="hms-card hms-rise"><div class="hms-top">'
-                f'<span class="hms-avatar">{esc(initials(student.name))}</span>'
-                f'<div class="hms-grow"><div class="hms-name">{esc(student.name)}</div>'
+                '<div class="hms-card hms-rise">'
+                f'<div class="hms-person">{avatar(student.name, large=True)}<div class="hms-grow">'
+                f'<div class="hms-name">{esc(student.name)}</div>'
                 f'<div class="hms-meta">{esc(student.student_id)} \u00b7 Total {money(student.total_fee)} '
                 f'\u00b7 Paid {money(student.fee_paid)}</div></div></div>'
-                '<div class="hms-grid tight" style="margin:18px 0 0">'
-                f'<div><div class="hms-cap">Balance now</div><div class="hms-metric-val" style="font-size:28px">{money(before)}</div></div>'
-                f'<div><div class="hms-cap">Balance after payment</div><div class="hms-metric-val" style="font-size:28px">'
-                f'{money(max(before - (amount or 0), 0)) if isinstance(amount, (int, float)) and amount > 0 else "\u2014"}</div></div>'
+                '<div class="hms-stats">'
+                f'<div><div class="hms-cap">Balance now</div><div class="hms-stat-big">{money(before)}</div></div>'
+                f'<div><div class="hms-cap">Balance after payment</div><div class="hms-stat-big">{after_value}</div></div>'
                 '</div>'
-                f'<div style="margin-top:14px">{after_html}</div></div>'
-            )
+                f'<div style="margin-top:16px">{after_html}</div></div>')
             st.button("Record payment", type="primary", on_click=on_record_fee, disabled=before <= 0)
 
     with right:
         owing = sorted((s for s in students if s.fee_balance() > 0), key=lambda s: s.fee_balance(), reverse=True)
         if owing:
             rows = "".join(
-                f'<div class="hms-row"><span class="hms-avatar sm">{esc(initials(s.name))}</span>'
-                f'<div class="hms-row-main"><div class="hms-name" style="font-size:14px">{esc(s.name)}</div>'
-                f'<div class="hms-meta">{esc(s.student_id)}</div></div>'
-                f'<span class="hms-pill bad">{money(s.fee_balance())}</span></div>'
+                f'<div class="hms-row">{avatar(s.name)}<div class="hms-grow">'
+                f'<div class="hms-name">{esc(s.name)}</div><div class="hms-meta">{esc(s.student_id)}</div></div>'
+                f'<span class="hms-amt">{money(s.fee_balance())}</span></div>'
                 for s in owing[:10])
-            body = rows
+            body = f'<div class="hms-list">{rows}</div>'
         else:
             body = '<div class="hms-note">Every account is settled. No pending balances.</div>'
-        show_html(f'<div class="hms-card hms-rise" style="--d:0.1s"><div class="hms-section">Outstanding balances</div>'
-                  f'<div class="hms-sub-note">{len(owing)} student(s) still owe fees</div>{body}</div>')
+        show_html(f'<div class="hms-card hms-rise" style="--d:0.1s">'
+                  f'{section_head("Outstanding balances", f"{len(owing)} student(s) still owe fees")}{body}</div>')
 
 
 def page_complaints(hostel):
@@ -1016,24 +1201,17 @@ def page_complaints(hostel):
             st.form_submit_button("Log complaint", on_click=on_add_complaint, type="primary")
 
     with right:
-        items = []
-        for s in students:
-            for text in s.complaints:
-                items.append((s, text))
+        items = complaint_items(hostel)
         if not items:
-            show_html(empty_state("message", "No complaints logged", "When residents report an issue, it will show "
-                                                                  "up here."))
+            show_html(empty_state("message", "No complaints logged",
+                                  "When residents report an issue, it will show up here."))
             return
         cards = "".join(
-            f'<div class="hms-card hms-rise" style="--d:{0.04 * min(i, 12):.2f}s;margin-bottom:12px;padding:16px 18px">'
-            f'<div class="hms-top"><span class="hms-avatar sm">{esc(initials(s.name))}</span>'
-            f'<div class="hms-grow"><div class="hms-name" style="font-size:15px">{esc(s.name)}</div>'
-            f'<div class="hms-meta">{esc(s.student_id)} \u00b7 '
-            f'{"Room " + str(s.room_number) if s.room_number is not None else "No room yet"}</div></div></div>'
-            f'<div class="hms-complaint feed">{esc(text)}</div></div>'
-            for i, (s, text) in enumerate(reversed(items)))
-        show_html(f'<div class="hms-section">Complaint log</div>'
-                  f'<div class="hms-sub-note">Newest entries are shown first.</div>{cards}')
+            f'<div class="hms-card compact hms-rise" style="--d:{0.04 * min(i, 12):.2f}s;margin-bottom:12px">'
+            f'{complaint_row(s, text)}</div>'
+            for i, (s, text) in enumerate(items))
+        show_html(f'<div class="hms-sec-head"><div class="hms-section">Complaint log</div>'
+                  f'<div class="hms-sub-note">Sorted by student ID.</div></div>{cards}')
 
 
 PAGE_RENDERERS = {
@@ -1049,20 +1227,21 @@ PAGE_RENDERERS = {
 
 def render_sidebar(hostel):
     with st.sidebar:
-        show_html(f'<div class="hms-brand"><div class="hms-logo">{svg("home", 22)}</div>'
-                  f'<div><div class="hms-brand-name">Hostel</div>'
-                  f'<div class="hms-brand-sub">Management System</div></div></div>')
+        show_html('<div class="hms-brand"><div class="hms-logo">' + svg("home", 18) + '</div>'
+                  '<div><div class="hms-brand-name">Hostel</div>'
+                  '<div class="hms-brand-sub">Management System</div></div></div>')
+        show_html('<div class="hms-nav-label">Menu</div>')
         choice = st.radio("Navigate", PAGE_NAMES, key=K_NAV, label_visibility="collapsed")
         show_html(f'<div class="hms-side-stat"><b>{len(hostel.students)}</b> students \u00b7 '
                   f'<b>{len(hostel.rooms)}</b> rooms<br>Saved to {esc(DATA_FILE_NAME)}</div>')
-        show_html('<div class="hms-credit">Crafted by <b>Manav Kumar</b><span>26UCES0302</span></div>')
+        show_html('<div class="hms-credit">Crafted by <b>Manav Kumar</b> \u00b7 26UCES0302</div>')
     return choice
 
 
 def main():
-    st.set_page_config(page_title="Hostel Management", page_icon="\U0001F3E8",
-                       layout="wide", initial_sidebar_state="collapsed")
-    st.markdown(compact(RING_DEFS + CSS), unsafe_allow_html=True)
+    st.set_page_config(page_title="Hostel Management", page_icon=":material/apartment:",
+                       layout="wide", initial_sidebar_state="auto")
+    st.markdown(compact(STYLE_BLOCK), unsafe_allow_html=True)
     init_state()
     hostel = st.session_state.hostel
     choice = render_sidebar(hostel)

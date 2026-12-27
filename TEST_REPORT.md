@@ -106,3 +106,14 @@ the full test suite still passes.
 
 - **Not deployed yet.** The public GitHub repository and Community Cloud
   deployment are handled as the final submission step.
+
+
+## Restyle run (light colourful dashboard)
+
+The Streamlit UI was restyled to a light, colourful modern dashboard (see
+`DESIGN_NOTES.md`). Presentation only: logic, validation, message wording, and
+data behaviour are unchanged. Two test assertions were updated for the new
+markup: the KPI row class (`hms-kpis`) and its card count (4 KPI cards).
+Re-run after the restyle and message re-alignment: **27 / 27 passed**.
+New desktop (1440 px) and mobile (390 px) screenshots replace the previous
+dark-theme captures in `screenshots/`.

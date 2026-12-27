@@ -580,9 +580,9 @@ def test_html_blocks_are_balanced_on_every_page():
                 opened, closed = v.count("<div"), v.count("</div>")
                 assert opened == closed, f"{page}: {opened} <div> vs {closed} </div> in {v[:120]!r}"
     go(at, "Dashboard")
-    grid = [md.value for md in at.markdown if 'class="hms-grid tight"' in md.value]
+    grid = [md.value for md in at.markdown if 'class="hms-kpis"' in md.value]
     assert grid, "dashboard KPI grid not found"
-    assert grid[0].count('class="hms-card') == 3, "KPI grid must hold exactly three top-level cards"
+    assert grid[0].count('class="hms-card') == 4, "KPI grid must hold exactly four top-level cards"
 
 
 def test_ring_html_is_self_contained():
