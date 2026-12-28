@@ -3,7 +3,7 @@ Hostel Management System - Streamlit web app.
 
 Business rules (students, rooms, allotment, fees, complaints) live in logic.py.
 This file only does: the web UI, input validation with friendly messages,
-and saving to hostel_data.json after every successful change.
+and saving to hostel.db after every successful change.
 
 Run locally:   streamlit run streamlit_app.py
 """
@@ -22,7 +22,7 @@ if BASE_DIR not in sys.path:
 
 from logic import Hostel, Student  # noqa: E402  (single source of truth)
 
-DATA_FILE = os.path.join(BASE_DIR, "hostel_data.json")
+DATA_FILE = os.path.join(BASE_DIR, "hostel.db")
 DATA_FILE_NAME = os.path.basename(DATA_FILE)
 CURRENCY = "\u20b9"
 
@@ -188,7 +188,7 @@ def filter_students(students, query, flt):
 
 
 # ---------------------------------------------------------------------------
-# Persistence (same JSON format as main.py and tkinter_app.py)
+# Persistence (same SQLite database as main.py and tkinter_app.py)
 # ---------------------------------------------------------------------------
 
 def create_default_rooms(hostel):
@@ -207,7 +207,7 @@ def file_mtime():
 
 
 def save_hostel(hostel):
-    """Write to a temp file, then swap it in, so a crash cannot leave half-written JSON."""
+    """Write to a temp file, then swap it in, so a crash cannot leave half-written database."""
     tmp_path = DATA_FILE + ".tmp"
     hostel.save_to_file(tmp_path)
     os.replace(tmp_path, DATA_FILE)
@@ -215,7 +215,7 @@ def save_hostel(hostel):
 
 
 def load_hostel():
-    """Load hostel_data.json. Returns (hostel, warning_or_None). Never raises for bad content."""
+    """Load hostel.db. Returns (hostel, warning_or_None). Never raises for bad content."""
     hostel = Hostel()
     if not os.path.exists(DATA_FILE):
         create_default_rooms(hostel)
@@ -225,7 +225,7 @@ def load_hostel():
     try:
         if hostel.load_from_file(DATA_FILE):
             return hostel, None
-    except Exception:  # structurally invalid JSON (missing keys, wrong types)
+    except Exception:  # corrupt or invalid database
         pass
 
     # Unreadable file: keep a copy instead of silently overwriting the user's data.
@@ -242,7 +242,7 @@ def load_hostel():
 
 
 def sync_from_disk():
-    """If another browser tab (or the desktop app) changed the JSON file, reload it."""
+    """If another browser tab (or the desktop app) changed the database, reload it."""
     mtime = file_mtime()
     if mtime is None or st.session_state.get("data_mtime") == mtime:
         return

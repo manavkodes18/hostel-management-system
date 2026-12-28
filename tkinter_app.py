@@ -18,7 +18,7 @@ from logic import Hostel, Student
 
 # Always keep the data file next to this script, no matter where the app is launched from.
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-DATA_FILE = os.path.join(BASE_DIR, "hostel_data.json")
+DATA_FILE = os.path.join(BASE_DIR, "hostel.db")
 
 IS_MAC = sys.platform == "darwin"
 MOD = "Command" if IS_MAC else "Control"       # keyboard modifier used for shortcuts

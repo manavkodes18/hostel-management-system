@@ -1,6 +1,6 @@
 from logic import Hostel, Student
 
-DATA_FILE = "hostel_data.json"
+DATA_FILE = "hostel.db"
 
 
 def input_int(prompt):

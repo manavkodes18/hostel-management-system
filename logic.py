@@ -1,4 +1,4 @@
-import json
+import sqlite3
 
 
 class Person:
@@ -165,31 +165,109 @@ class Hostel:
         else:
             return False
 
-    def save_to_file(self, filename="hostel_data.json"):
-        data = {
-            "students": [student.to_dict() for student in self.students.values()],
-            "rooms": [room.to_dict() for room in self.rooms.values()],
-        }
-        with open(filename, "w") as file:
-            json.dump(data, file, indent=4)
+    def save_to_file(self, filename="hostel.db"):
+        """Save all students, rooms and complaints to a SQLite database."""
+        connection = sqlite3.connect(filename)
+        try:
+            cursor = connection.cursor()
+            cursor.executescript("""
+                CREATE TABLE IF NOT EXISTS students (
+                    student_id TEXT PRIMARY KEY,
+                    name TEXT,
+                    phone TEXT,
+                    course TEXT,
+                    total_fee INTEGER,
+                    room_number INTEGER,
+                    fee_paid INTEGER
+                );
+                CREATE TABLE IF NOT EXISTS rooms (
+                    room_number INTEGER PRIMARY KEY,
+                    capacity INTEGER
+                );
+                CREATE TABLE IF NOT EXISTS room_students (
+                    room_number INTEGER,
+                    student_id TEXT
+                );
+                CREATE TABLE IF NOT EXISTS complaints (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    student_id TEXT,
+                    complaint TEXT
+                );
+            """)
+            cursor.execute("DELETE FROM complaints")
+            cursor.execute("DELETE FROM room_students")
+            cursor.execute("DELETE FROM students")
+            cursor.execute("DELETE FROM rooms")
+            for student in self.students.values():
+                cursor.execute(
+                    "INSERT INTO students VALUES (?, ?, ?, ?, ?, ?, ?)",
+                    (student.student_id, student.name, student.phone,
+                     student.course, student.total_fee, student.room_number,
+                     student.fee_paid),
+                )
+                for complaint in student.complaints:
+                    cursor.execute(
+                        "INSERT INTO complaints (student_id, complaint) VALUES (?, ?)",
+                        (student.student_id, complaint),
+                    )
+            for room in self.rooms.values():
+                cursor.execute(
+                    "INSERT INTO rooms VALUES (?, ?)",
+                    (room.room_number, room.capacity),
+                )
+                for student_id in room.student_ids:
+                    cursor.execute(
+                        "INSERT INTO room_students VALUES (?, ?)",
+                        (room.room_number, student_id),
+                    )
+            connection.commit()
+        finally:
+            connection.close()
         return True
 
-    def load_from_file(self, filename="hostel_data.json"):
+    def load_from_file(self, filename="hostel.db"):
+        """Load students, rooms and complaints from a SQLite database."""
         try:
-            with open(filename, "r") as file:
-                data = json.load(file)
-        except (FileNotFoundError, json.JSONDecodeError):
+            connection = sqlite3.connect(f"file:{filename}?mode=ro", uri=True)
+            try:
+                cursor = connection.cursor()
+                student_rows = cursor.execute(
+                    "SELECT student_id, name, phone, course, total_fee, "
+                    "room_number, fee_paid FROM students"
+                ).fetchall()
+                complaint_rows = cursor.execute(
+                    "SELECT student_id, complaint FROM complaints ORDER BY id"
+                ).fetchall()
+                room_rows = cursor.execute(
+                    "SELECT room_number, capacity FROM rooms"
+                ).fetchall()
+                room_student_rows = cursor.execute(
+                    "SELECT room_number, student_id FROM room_students"
+                ).fetchall()
+            finally:
+                connection.close()
+        except sqlite3.Error:
             return False
 
         self.students = {}
         self.rooms = {}
 
-        for student_data in data["students"]:
-            student = Student.from_dict(student_data)
+        for row in student_rows:
+            student = Student(row[0], row[1], row[2], row[3], row[4])
+            student.room_number = row[5]
+            student.fee_paid = row[6]
             self.students[student.student_id] = student
 
-        for room_data in data["rooms"]:
-            room = Room.from_dict(room_data)
+        for student_id, complaint in complaint_rows:
+            if student_id in self.students:
+                self.students[student_id].complaints.append(complaint)
+
+        for room_number, capacity in room_rows:
+            room = Room(room_number, capacity)
             self.rooms[room.room_number] = room
+
+        for room_number, student_id in room_student_rows:
+            if room_number in self.rooms:
+                self.rooms[room_number].student_ids.append(student_id)
 
         return True

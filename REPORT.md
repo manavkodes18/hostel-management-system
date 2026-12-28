@@ -10,7 +10,7 @@
 
 Build one small object-oriented application and put it online: a hostel
 management system that can add students, allot rooms, record fee payments,
-and log complaints, with all data saved in a JSON file. The same core logic
+and log complaints, with all data saved in a SQLite database. The same core logic
 is presented through three interfaces — a console menu (`main.py`), a Tkinter
 desktop app (`tkinter_app.py`), and a Streamlit web app
 (`streamlit_app.py`) deployed on Streamlit Community Cloud.
@@ -29,7 +29,7 @@ The system is modelled with four classes:
   `available_beds()`.
 - **`Hostel`** — owns dictionaries of all students (keyed by student ID) and
   rooms (keyed by room number) and provides the operations `add_student`,
-  `add_room`, `allot_room`, `record_fee`, and `add_complaint`, plus JSON
+  `add_room`, `allot_room`, `record_fee`, and `add_complaint`, plus SQLite
   persistence through `save_to_file` and `load_from_file`. Each of `Student`
   and `Room` converts to and from a dictionary with `to_dict`/`from_dict`
   class methods.
@@ -51,7 +51,7 @@ ends**.
   student who already has a room cannot be allotted a second one, and fee
   payments must be positive and no more than the outstanding balance. Each
   operation returns `True`/`False` so callers can report success or failure.
-- **Storage (`hostel_data.json`)** — plain JSON with `students` and `rooms`
+- **Storage (`hostel.db`)** — SQLite database with `students`, `rooms`, `room_students` and `complaints` tables
   lists. Students and rooms are stored as lists of dictionaries (not keyed
   objects) so room numbers stay integers after reloading. The desktop and web
   apps save atomically and back up a corrupt file instead of overwriting it.
@@ -62,7 +62,7 @@ ends**.
   show the result using identical success/error message wording in all three
   interfaces. Changing a rule therefore means editing one file.
 
-The web app additionally reloads the JSON file if it changed on disk, so two
+The web app additionally reloads the database if it changed on disk, so two
 open browser tabs (or the desktop app) cannot double-book the same bed.
 
 ## 4. Features
@@ -77,7 +77,7 @@ open browser tabs (or the desktop app) cannot double-book the same bed.
 5. **Dashboard and views** — total students, rooms, occupancy, fees billed,
    collected, and outstanding; student table with search/filter; room cards
    with occupancy bars.
-6. **Persistence** — every successful change is saved to `hostel_data.json`
+6. **Persistence** — every successful change is saved to `hostel.db`
    immediately and reloaded on startup. Default rooms 101–105 are created on
    first run.
 
@@ -103,11 +103,11 @@ view → restart → data reloaded). Five headline cases:
 
 | # | Scenario | Steps | Expected | Actual | Result |
 |---|---|---|---|---|---|
-| 1 | Zero or negative fee rejected | Add student with total fee = -500 | Error "Total fee must be greater than zero." and no student saved | Same message; JSON unchanged | PASS |
+| 1 | Zero or negative fee rejected | Add student with total fee = -500 | Error "Total fee must be greater than zero." and no student saved | Same message; database unchanged | PASS |
 | 2 | Room full refused across two tabs | Tab A fills Room 101 with S001 and S002; Tab B, opened earlier, tries to allot S003 to Room 101 | Error "Could not allot room. Check the student ID, room number, whether the student already has a room, and whether the room is full." and S003 stays unallotted | Same message; S003 unallotted; Room 101 holds S001 and S002 | PASS |
 | 3 | Overpayment refused | Record a payment greater than the student's balance | Error "Invalid amount. It must be positive and not more than the fee balance." and no change | Same message; balance unchanged | PASS |
 | 4 | Data survives reload | Add students, allot a room, record a fee, add a complaint, then start a new session | Fees, complaints, room numbers (as integers), and occupants persist | Persisted exactly; room numbers are integers after reload | PASS |
-| 5 | Stale tab does not double-book | Tab B still offers S001 after Tab A allots S001 to Room 101; submit in Tab B | Tab B re-reads the file and refuses with "Could not allot room. Check the student ID, room number, whether the student already has a room, and whether the room is full." | Same message; JSON still shows S001 in Room 101 only | PASS |
+| 5 | Stale tab does not double-book | Tab B still offers S001 after Tab A allots S001 to Room 101; submit in Tab B | Tab B re-reads the file and refuses with "Could not allot room. Check the student ID, room number, whether the student already has a room, and whether the room is full." | Same message; database still shows S001 in Room 101 only | PASS |
 
 Full details, sample data, and bugs found during testing are in
 [`TEST_REPORT.md`](TEST_REPORT.md).
@@ -121,7 +121,7 @@ plan → build → test → fix loop:
    `Room`, `Hostel` core), the assistant provided boilerplate with TODOs and a
    test harness; I filled in the code, the assistant reviewed and corrected it
    with me, and only the corrected code was saved into `logic.py`.
-2. **JSON persistence and the console/Tkinter apps:** built the same way,
+2. **SQLite persistence and the console/Tkinter apps:** built the same way,
    moving to direct code with explanation for the save/load module, the
    console menu in `main.py`, and the first Tkinter app.
 3. **Streamlit web app (vibe coding, as the brief requires):** I gave a
@@ -130,7 +130,7 @@ plan → build → test → fix loop:
    without duplicating rules, swarm specialist roles (codebase auditor,
    UI/UX designer, Streamlit engineer, QA tester, reviewer), build an
    Apple-inspired, motion-rich, screenshot-worthy interface with a subtle
-   personal credit, test every flow against sample JSON data including edge
+   personal credit, test every flow against sample database data including edge
    cases, and return the app, `requirements.txt`, demo data, and a test
    report. I then read and tested the generated code myself.
 4. **Finishing pass:** align success/error message wording across all three
@@ -144,7 +144,7 @@ repository (links at the top of this report), with `streamlit_app.py` as the
 main file and `streamlit==1.69.0` in `requirements.txt`.
 
 **Storage caveat:** Community Cloud's filesystem is not permanent. Edits made
-in the live app are written to `hostel_data.json` on that server, but the file
+in the live app are written to `hostel.db` on that server, but the file
 may reset when the app restarts, sleeps, or is redeployed, and changes are not
 written back to GitHub. This is acceptable for the demo; a production version
 would move storage to a hosted database, which would only require changing

@@ -5,7 +5,7 @@ Run from the project folder:
     python -m pytest -q            (or)   python tests/test_streamlit_app.py
 
 Each UI test copies streamlit_app.py and logic.py into a temporary folder,
-so the real hostel_data.json is never touched by the tests.
+so the real hostel.db is never touched by the tests.
 """
 
 import json
@@ -40,12 +40,17 @@ def start_app(folder_script):
 
 
 def json_path(folder):
-    return os.path.join(folder, "hostel_data.json")
+    return os.path.join(folder, "hostel.db")
 
 
 def read_json(folder):
-    with open(json_path(folder), encoding="utf-8") as fh:
-        return json.load(fh)
+    """Read the SQLite database back into the old dict shape for assertions."""
+    hostel = Hostel()
+    assert hostel.load_from_file(json_path(folder))
+    return {
+        "students": [student.to_dict() for student in hostel.students.values()],
+        "rooms": [room.to_dict() for room in hostel.rooms.values()],
+    }
 
 
 def flashes(at):
@@ -93,7 +98,7 @@ def add_student_via_ui(at, sid, name="Test Name", phone="9000000001", course="B.
 # 1. logic.py (the business layer the app relies on)
 # ---------------------------------------------------------------------------
 
-def test_logic_default_rooms_and_json_shape():
+def test_logic_default_rooms_and_sqlite_shape():
     folder = tempfile.mkdtemp()
     h = Hostel()
     for number, cap in [(101, 2), (102, 2), (103, 2), (104, 3), (105, 3)]:
@@ -225,7 +230,7 @@ def test_helpers_room_state():
 # 3. the Streamlit app end to end (AppTest drives the real UI)
 # ---------------------------------------------------------------------------
 
-def test_fresh_start_creates_default_rooms_and_json():
+def test_fresh_start_creates_default_rooms_and_db():
     folder, script = make_workspace()
     at = start_app(script)
     no_exceptions(at)
@@ -500,7 +505,7 @@ def test_dashboard_metrics_match_data():
     assert "\u20b995,000" in text              # fee balance = 45000 + 60000 - 10000
 
 
-def test_reload_from_json_on_new_session_keeps_data():
+def test_reload_from_db_on_new_session_keeps_data():
     folder, script = make_workspace()
     at = start_app(script)
     add_student_via_ui(at, "S001", name="Asha Verma")
@@ -532,14 +537,14 @@ def test_corrupt_file_is_backed_up_not_overwritten():
     at = start_app(script)
     no_exceptions(at)
     assert "could not be read" in last_flash(at)
-    backups = [f for f in os.listdir(folder) if f.startswith("hostel_data.json.corrupt-")]
+    backups = [f for f in os.listdir(folder) if f.startswith("hostel.db.corrupt-")]
     assert len(backups) == 1
     with open(os.path.join(folder, backups[0]), encoding="utf-8") as fh:
         assert fh.read() == "{ this is not json"
     assert len(read_json(folder)["rooms"]) == 5
 
 
-def test_structurally_invalid_json_is_handled():
+def test_structurally_invalid_db_is_handled():
     folder, script = make_workspace()
     with open(json_path(folder), "w", encoding="utf-8") as fh:
         json.dump({"unexpected": True}, fh)
