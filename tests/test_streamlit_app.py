@@ -8,7 +8,6 @@ Each UI test copies streamlit_app.py and logic.py into a temporary folder,
 so the real hostel.db is never touched by the tests.
 """
 
-import json
 import os
 import shutil
 import sys
@@ -39,14 +38,14 @@ def start_app(folder_script):
     return at
 
 
-def json_path(folder):
+def db_path(folder):
     return os.path.join(folder, "hostel.db")
 
 
-def read_json(folder):
+def read_db(folder):
     """Read the SQLite database back into the old dict shape for assertions."""
     hostel = Hostel()
-    assert hostel.load_from_file(json_path(folder))
+    assert hostel.load_from_file(db_path(folder))
     return {
         "students": [student.to_dict() for student in hostel.students.values()],
         "rooms": [room.to_dict() for room in hostel.rooms.values()],
@@ -104,9 +103,9 @@ def test_logic_default_rooms_and_sqlite_shape():
     for number, cap in [(101, 2), (102, 2), (103, 2), (104, 3), (105, 3)]:
         h.add_room(number, cap)
     h.add_student(Student("S001", "Asha", "9876543210", "B.Tech", 45000))
-    h.save_to_file(json_path(folder))
+    h.save_to_file(db_path(folder))
 
-    data = read_json(folder)
+    data = read_db(folder)
     assert set(data) == {"students", "rooms"}
     assert data["students"][0] == {
         "student_id": "S001", "name": "Asha", "phone": "9876543210", "course": "B.Tech",
@@ -123,10 +122,10 @@ def test_logic_persistence_keeps_fees_complaints_rooms_and_int_room_numbers():
     assert h.allot_room("S001", 101)
     assert h.record_fee("S001", 15000)
     h.add_complaint("S001", "Water leakage")
-    h.save_to_file(json_path(folder))
+    h.save_to_file(db_path(folder))
 
     reloaded = Hostel()
-    assert reloaded.load_from_file(json_path(folder))
+    assert reloaded.load_from_file(db_path(folder))
     s = reloaded.students["S001"]
     assert s.room_number == 101 and s.fee_paid == 15000 and s.complaints == ["Water leakage"]
     assert isinstance(s.room_number, int)
@@ -234,7 +233,7 @@ def test_fresh_start_creates_default_rooms_and_db():
     folder, script = make_workspace()
     at = start_app(script)
     no_exceptions(at)
-    data = read_json(folder)
+    data = read_db(folder)
     assert [(r["room_number"], r["capacity"]) for r in data["rooms"]] == [
         (101, 2), (102, 2), (103, 2), (104, 3), (105, 3)]
     assert data["students"] == []
@@ -283,14 +282,14 @@ def test_add_student_validation_then_success():
     at.number_input(key="as_fee").set_value(45000)
     click(at, "Save student")
     assert "digits" in last_flash(at)
-    assert read_json(folder)["students"] == []
+    assert read_db(folder)["students"] == []
 
     # valid
     at.text_input(key="as_phone").input("9876543210")
     click(at, "Save student")
     no_exceptions(at)
     assert "Student added successfully." in last_flash(at)
-    students = read_json(folder)["students"]
+    students = read_db(folder)["students"]
     assert len(students) == 1 and students[0]["total_fee"] == 45000
     assert at.text_input(key="as_id").value == ""          # form cleared
     assert at.number_input(key="as_fee").value is None
@@ -298,7 +297,7 @@ def test_add_student_validation_then_success():
     # duplicate ID
     add_student_via_ui(at, "S001", name="Someone Else")
     assert "already exists" in last_flash(at)
-    assert len(read_json(folder)["students"]) == 1
+    assert len(read_db(folder)["students"]) == 1
 
 
 def test_student_name_is_html_escaped_on_screen():
@@ -335,7 +334,7 @@ def test_add_room_validation_and_success():
     at.number_input(key="ar_capacity").set_value(4)
     click(at, "Add room")
     assert "Room added successfully." in last_flash(at)
-    rooms = {r["room_number"]: r for r in read_json(folder)["rooms"]}
+    rooms = {r["room_number"]: r for r in read_db(folder)["rooms"]}
     assert rooms[106]["capacity"] == 4
     assert all(isinstance(n, int) for n in rooms)
 
@@ -356,7 +355,7 @@ def test_allot_room_flow_full_and_already_allotted():
     at.selectbox(key="al_room").set_value(101)
     click(at, "Allot room")
     assert "Room allotted successfully." in last_flash(at)
-    data = read_json(folder)
+    data = read_db(folder)
     assert [s for s in data["students"] if s["student_id"] == "S001"][0]["room_number"] == 101
     assert {r["room_number"]: r["student_ids"] for r in data["rooms"]}[101] == ["S001"]
 
@@ -394,9 +393,9 @@ def test_two_tabs_full_room_is_refused():
     click(tab_b, "Allot room")
     no_exceptions(tab_b)
     assert "Could not allot room." in last_flash(tab_b)
-    students = {s["student_id"]: s for s in read_json(folder)["students"]}
+    students = {s["student_id"]: s for s in read_db(folder)["students"]}
     assert students["S003"]["room_number"] is None
-    assert {r["room_number"]: r["student_ids"] for r in read_json(folder)["rooms"]}[101] == ["S001", "S002"]
+    assert {r["room_number"]: r["student_ids"] for r in read_db(folder)["rooms"]}[101] == ["S001", "S002"]
 
 
 def test_two_tabs_stale_allotment_is_blocked_by_disk_sync():
@@ -420,7 +419,7 @@ def test_two_tabs_stale_allotment_is_blocked_by_disk_sync():
     click(tab_b, "Allot room")
     no_exceptions(tab_b)
     assert "Could not allot room." in last_flash(tab_b)
-    data = read_json(folder)
+    data = read_db(folder)
     assert [s for s in data["students"] if s["student_id"] == "S001"][0]["room_number"] == 101
     assert {r["room_number"]: r["student_ids"] for r in data["rooms"]}[102] == []
 
@@ -439,18 +438,18 @@ def test_record_fee_partial_overpay_zero_and_new_balance():
     at.number_input(key="fe_amount").set_value(50000)
     click(at, "Record payment")
     assert "Invalid amount. It must be positive and not more than the fee balance." in last_flash(at)
-    assert read_json(folder)["students"][0]["fee_paid"] == 0
+    assert read_db(folder)["students"][0]["fee_paid"] == 0
 
     at.number_input(key="fe_amount").set_value(15000)
     click(at, "Record payment")
     message = last_flash(at)
     assert "Fee recorded. New fee balance: 30000" in message
-    assert read_json(folder)["students"][0]["fee_paid"] == 15000
+    assert read_db(folder)["students"][0]["fee_paid"] == 15000
 
     at.number_input(key="fe_amount").set_value(30000)
     click(at, "Record payment")
     assert "Fee recorded. New fee balance: 0" in last_flash(at)
-    assert read_json(folder)["students"][0]["fee_paid"] == 45000
+    assert read_db(folder)["students"][0]["fee_paid"] == 45000
 
 
 def test_record_fee_missing_student_is_handled():
@@ -477,7 +476,7 @@ def test_complaint_validation_and_saved():
     at.text_area(key="cp_text").input("Water leakage in bathroom")
     click(at, "Log complaint")
     assert "Complaint added successfully." in last_flash(at)
-    assert read_json(folder)["students"][0]["complaints"] == ["Water leakage in bathroom"]
+    assert read_db(folder)["students"][0]["complaints"] == ["Water leakage in bathroom"]
     assert at.text_area(key="cp_text").value == ""
 
 
@@ -521,9 +520,9 @@ def test_external_change_is_picked_up_without_restart():
 
     # simulate the Tkinter / CLI app saving a new student to the same file
     other = Hostel()
-    other.load_from_file(json_path(folder))
+    other.load_from_file(db_path(folder))
     other.add_student(Student("S777", "External Student", "9000000000", "BCA", 30000))
-    other.save_to_file(json_path(folder))
+    other.save_to_file(db_path(folder))
 
     at.run()
     no_exceptions(at)
@@ -532,22 +531,22 @@ def test_external_change_is_picked_up_without_restart():
 
 def test_corrupt_file_is_backed_up_not_overwritten():
     folder, script = make_workspace()
-    with open(json_path(folder), "w", encoding="utf-8") as fh:
-        fh.write("{ this is not json")
+    with open(db_path(folder), "w", encoding="utf-8") as fh:
+        fh.write("this is not a database")
     at = start_app(script)
     no_exceptions(at)
     assert "could not be read" in last_flash(at)
     backups = [f for f in os.listdir(folder) if f.startswith("hostel.db.corrupt-")]
     assert len(backups) == 1
     with open(os.path.join(folder, backups[0]), encoding="utf-8") as fh:
-        assert fh.read() == "{ this is not json"
-    assert len(read_json(folder)["rooms"]) == 5
+        assert fh.read() == "this is not a database"
+    assert len(read_db(folder)["rooms"]) == 5
 
 
 def test_structurally_invalid_db_is_handled():
     folder, script = make_workspace()
-    with open(json_path(folder), "w", encoding="utf-8") as fh:
-        json.dump({"unexpected": True}, fh)
+    with open(db_path(folder), "w", encoding="utf-8") as fh:
+        fh.write("unexpected content")
     at = start_app(script)
     no_exceptions(at)
     assert "could not be read" in last_flash(at)
